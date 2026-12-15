@@ -37,7 +37,13 @@ int selftest_linkver(void) {
       link_init(B, 0x0bbbbbbbu, &h, 9, 1000); link_rx(B, z, nfull, -40, 1100);
       VCHECK(link_peer_release(B, ME) == 0, "a 0.0.0 release read %08x", (unsigned)link_peer_release(B, ME)); }
     /* a real 0.4.2 tank's beacon (4dae3468's link.c: link mode, both doors armed - audit-0.4.3-evidence/linkver/b042 tx) */
+    /* pocket-cage (2026-12-13): that very beacon, as a pocket-tank sends it (magic "LK", 4c4b), is a stranger's: a cage
+       never hears a tank. The 0.4.2 layout is then checked with the cage's own magic ("CG", 4743, link.c LINK_MAGIC). */
     { uint8_t o[LINK_FRAME_MAX]; const int no = bv_hex("4c4b0101420020040000000000050302000000000000000000", o);
+      link_init(B, 0x0bbbbbbbu, &h, 9, 1000); link_rx(B, o, no, -40, 1100);
+      link_peer_info_t pi[LINK_PEERS_MAX]; int np = link_peers(B, pi, LINK_PEERS_MAX);
+      VCHECK(no == 25 && np == 0, "a pocket-tank's beacon was heard by a cage (peers %d)", np); }
+    { uint8_t o[LINK_FRAME_MAX]; const int no = bv_hex("47430101420020040000000000050302000000000000000000", o);
       link_init(B, 0x0bbbbbbbu, &h, 9, 1000); link_rx(B, o, no, -40, 1100);
       link_peer_info_t pi[LINK_PEERS_MAX]; int np = link_peers(B, pi, LINK_PEERS_MAX);
       VCHECK(no == 25 && np == 1 && pi[0].tank == 0x04200042u && pi[0].link_mode, "0.4.2 beacon read wrong (n %d, peers %d, tank %08x badge %d mode %d)", no, np, np ? (unsigned)pi[0].tank : 0, np ? pi[0].badge : -1, np ? pi[0].link_mode : -1);

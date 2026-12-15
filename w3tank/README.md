@@ -36,4 +36,25 @@ The W3-810's own scripts do it on an x86-64 Linux PC
 5. `/opt/pocket-tank/{sim/pocket-tank, model/out, assets/sounds}` on the tablet, a launcher
    (`SDL_RENDER_DRIVER=software`, `--fullscreen`) and a menu entry under Games.
 
-The saves are in `~/.cache/pocket-tank/`, as on the PC.
+The saves are in `~/.cache/pocket-cage/` (pocket-tank's were in `~/.cache/pocket-tank/`), as on the PC.
+
+## pocket-cage
+
+`make CAGE=1 W3TANK=1` builds `./cagesim-w3tank`: the tall cage (410 x 656, the
+800 x 1280 screen upright) in place of the wide tank. Full screen on the
+tablet's landscape screen it turns itself a quarter clockwise (`--turn 3` the
+other way, `--turn 0` not at all) and turns the touches with it. Its saves are
+in `~/.cache/pocket-cage/`, the chores' state in `cage.dat` beside them.
+
+To install it on the tablet (beside a pocket-tank, if there is one):
+
+```bash
+cd sim && make CAGE=1 W3TANK=1 && cd ..
+sudo w3tank/install-cage.sh
+```
+
+That puts it in `/opt/pocket-cage` (`sim/pocket-cage.sh` starts it full screen
+with SDL's software renderer) with the model and the sounds, and adds Pocket
+Cage to the Games menu. Run it without sudo, with a second argument, to put it
+somewhere of your own (`w3tank/install-cage.sh sim/cagesim-w3tank ~/pocket-cage`).
+The auto-keeper fills the seed cup and the water dish and cleans the floor.

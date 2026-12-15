@@ -4,6 +4,7 @@
 #include "tank.h"
 #include "octopus.h"
 #include "tank_events.h"
+#include "cage.h"         /* pocket-cage: the cage takes its touches first (PT_CAGE) */
 #include <math.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -3850,6 +3851,9 @@ void tank_touch_hold(tank_t *t, float x, float y) {
 }
 
 void tank_touch_drag(tank_t *t, float x, float y) {
+#ifdef PT_CAGE
+    if (cage_on()) cage_wipe(t, x, y);             /* a stroke along the floor cleans it (cage.c) */
+#endif
     tank_handled(t);
     t->drag_active = true;
     if (!t->drag_has_prev) {
@@ -3973,6 +3977,9 @@ int tank_shrimp_tap(tank_t *t, float x, float y) {
     return t->shrimp_taps;
 }
 void tank_touch_tap(tank_t *t, float x, float y) {
+#ifdef PT_CAGE
+    if (cage_on() && cage_tap(t, x, y)) return;   /* the seed cup, the water dish: filled (cage.c) */
+#endif
     tank_handled(t);
     if (t->tool != TOOL_HAND) return;            /* a tool in hand: no feed, no light, no startle - DONE first (2026-10-04) */
     if (y - tank_glass_top(x) < FEED_ZONE_Y) { tank_feed(t, x, 3); return; }     /* surface tap = feed (the bowl's surface is its top glass) */

@@ -28,7 +28,9 @@
 #ifdef TANK_WATCH               /* the watch (Waveshare 2.06, 2026-10-02): its 410 x 502 glass as it is worn - a PORTRAIT tank
                                  * (Strato, with the first landscape picture on his wrist: "I have to turn my head") */
 #define TANK_W 410
+#ifndef TANK_H                  /* (pocket-cage: the TALL cage is this world made taller, -DTANK_H=656 - a 16:10 tablet upright) */
 #define TANK_H 502
+#endif
 #endif
 #ifdef TANK_SQUARE              /* the square (Waveshare 2.16, 2026-10-12): a 480 x 480 glass in a desk box, USB at its foot -
                                  * the rectangle's world 32 px wider and 112 px taller, the pages centred in it */

@@ -101,6 +101,7 @@
 #include "backgrounds.h"
 #include "progression.h"
 #include "version.h"
+#include "cage.h"
 #include "setup.h"
 #include "icons4.h"
 #include "audio.h"
@@ -1219,7 +1220,7 @@ static const char *sim_dev_path(void) {
     if (d && d[0]) return d;
     if (sv && sv[0]) snprintf(p, sizeof p, "%s.device", sv);
     else if (g_sim_selftest) snprintf(p, sizeof p, "%s.device", sim_shelf_dir());
-    else snprintf(p, sizeof p, "%s/.cache/pocket-tank/device.cfg", getenv("HOME") ? getenv("HOME") : ".");
+    else snprintf(p, sizeof p, "%s/.cache/" PT_APP_DIR "/device.cfg", getenv("HOME") ? getenv("HOME") : ".");
     return p;
 }
 static int sim_dev_u8(const char *key, int dflt) {
@@ -4548,6 +4549,7 @@ static void draw_brain_dot(void) {
 
 /* the round build: the panel has no pixels outside its circle - the window shows the same */
 static void round_mask(void) {
+    if (cage_on()) return;                       /* pocket-cage: the cage stands on its wall to the frame's edges */
 #ifdef TANK_ROUND
     for (int y = 0; y < TANK_H; y++) {
         float d = y + 0.5f - TANK_RAD, r2 = TANK_RAD * TANK_RAD - d * d, half = r2 > 0 ? sqrtf(r2) : 0;
@@ -4575,9 +4577,19 @@ static void sim_flip_canvas(void) {
 /* where the glass sits in the window, in the renderer's pixels: a whole-pixel scale (any window the glass fits in;
  * fullscreen: the biggest, or --zoom's if smaller), centered, black bars round it. A window smaller than the glass
  * shrinks it to fit (the only time a scale is not whole) */
+/* THE TURN (pocket-cage, 2026-12-13): a tall cage on a landscape screen (the W3-810, a monitor) is drawn turned a
+ * quarter - 1 clockwise, 3 the other way - and a touch is turned back (sim_glass_point). 0: as it is. --turn N sets it;
+ * -1, the default, turns it when the screen and the glass disagree, once the window has its size */
+static int s_turn = -1;
+#define SIM_GW (s_turn & 1 ? TANK_H : TANK_W)     /* the glass's size on the screen */
+#define SIM_GH (s_turn & 1 ? TANK_W : TANK_H)
 static float sim_scale(float *ox, float *oy) {
     int ow = TANK_W, oh = TANK_H;
     if (s_ren) SDL_GetCurrentRenderOutputSize(s_ren, &ow, &oh);
+    if (s_turn > 0) { const int GW = SIM_GW, GH = SIM_GH;
+        const float kw = (float)ow / GW, kh = (float)oh / GH, sc = kw < kh ? kw : kh;   /* (turned: the glass fills the screen, as a tablet's) */
+        *ox = SDL_floorf((ow - GW * sc) / 2); *oy = SDL_floorf((oh - GH * sc) / 2);
+        return sc; }
     int fit = ow / TANK_W < oh / TANK_H ? ow / TANK_W : oh / TANK_H;
     float sc = (float)fit;
 #ifdef PT_TOUCH_UI   /* (apktank) a phone's screen: the glass fills it, whole pixels or not (SDL's PIXELART scaling keeps it
@@ -4600,14 +4612,42 @@ static float sim_scale(float *ox, float *oy) {
 }
 static void sim_present(void) {
     float ox, oy, sc = sim_scale(&ox, &oy);
-    const SDL_FRect dst = { ox, oy, TANK_W * sc, TANK_H * sc };
     SDL_UpdateTexture(s_tex, NULL, canvas_buf, TANK_W * 2);
     SDL_RenderClear(s_ren);                      /* the bars */
-    SDL_RenderTexture(s_ren, s_tex, NULL, &dst);
+    if (s_turn > 0) {                            /* turned: the texture rotated about the middle of where the glass shows */
+        const float cx = ox + SIM_GW * sc / 2, cy = oy + SIM_GH * sc / 2;
+        const SDL_FRect dst = { cx - TANK_W * sc / 2, cy - TANK_H * sc / 2, TANK_W * sc, TANK_H * sc };
+        SDL_RenderTextureRotated(s_ren, s_tex, NULL, &dst, s_turn == 1 ? 90.0 : 270.0, NULL, SDL_FLIP_NONE);
+    } else {
+        const SDL_FRect dst = { ox, oy, TANK_W * sc, TANK_H * sc };
+        SDL_RenderTexture(s_ren, s_tex, NULL, &dst);
+    }
 #ifdef PT_TOUCH_UI
     android_draw_menu_button();
 #endif
     SDL_RenderPresent(s_ren);
+}
+
+/* THE CHORES' STATE (pocket-cage): the seed, the water and the droppings, kept beside the save - cage.dat, or the
+ * save's own name + ".cage" when POCKET_TANK_SAVE names one */
+static void sim_cage_path(char *p, size_t n) {
+    const char *sv = getenv("POCKET_TANK_SAVE");
+    if (sv) snprintf(p, n, "%s.cage", sv);
+    else snprintf(p, n, "%s/.cache/" PT_APP_DIR "/cage.dat", getenv("HOME") ? getenv("HOME") : ".");
+}
+static void sim_cage_load(void) {
+    char p[600]; sim_cage_path(p, sizeof p);
+    unsigned char b[1024]; FILE *f = fopen(p, "rb"); if (!f) return;
+    const int n = (int)fread(b, 1, sizeof b, f); fclose(f);
+    printf("cage: %s %s\n", p, cage_state_set(b, n) ? "loaded" : "not a cage's state - a fresh cage");
+}
+static void sim_cage_save(void) {
+    if (!cage_on() || cage_state_size() > 1024) return;
+    char p[600], tmp[610]; sim_cage_path(p, sizeof p); snprintf(tmp, sizeof tmp, "%s.tmp", p);
+    unsigned char b[1024]; cage_state_get(b);
+    FILE *f = fopen(tmp, "wb"); if (!f) return;
+    const bool ok = fwrite(b, 1, (size_t)cage_state_size(), f) == (size_t)cage_state_size();
+    if (fclose(f) == 0 && ok) rename(tmp, p); else remove(tmp);
 }
 
 static void frame_cb(void) {
@@ -4636,6 +4676,8 @@ static void frame_cb(void) {
     tank.ui_cover = tank.hold_light || milestones_view || settings_view || shop_view || battery_view || updates_view || adv_up();   /* a fry's spawning waits */
     adv_tick(dt);
     tank_tick(&tank, dt, llm_active ? advisor_llm : advisor_rules);
+    cage_tick(&tank, dt);                         /* pocket-cage: the birds after the fish they are (cage.c; nothing with the cage off) */
+    { static float cage_save_in = 30; if ((cage_save_in -= dt) <= 0) { cage_save_in = 30; sim_cage_save(); } }   /* (the chores' state, every 30 s) */
 #ifdef PT_TOUCH_UI
     android_autokeep(dt);                         /* (apktank, w3tank) THE AUTO-KEEPER: the grass, the glass, a meal, the light */
 #endif
@@ -26486,6 +26528,7 @@ int main(int argc, char **argv) {
         if (strcmp(argv[a], "--breed-wait-shot") == 0 && a + 1 < argc) { extern int breed_wait_shot(const char *); return breed_wait_shot(argv[a + 1]); }   /* ... NEW FRY's wait, the pictures */
         if (strcmp(argv[a], "--selftest-upgrade-042") == 0) { extern int selftest_upgrade042(void); return selftest_upgrade042(); }   /* selftest_upgrade042.c (0.4.3 release prep) */
         if (strcmp(argv[a], "--selftest-move") == 0) { extern int selftest_move(void); return selftest_move(); }   /* selftest_move.c (0.4.2, THE TRAVEL BOWL) */
+        if (strcmp(argv[a], "--selftest-cage") == 0) { extern int selftest_cage(void); return selftest_cage(); }   /* selftest_cage.c (pocket-cage: THE BIRD CAGE) */
         if (strcmp(argv[a], "--selftest-home") == 0) { extern int selftest_home(void); return selftest_home(); }   /* selftest_home.c (0.4.2, A HARD BOOT LOADS THE MAIN TANK) */
         if (strcmp(argv[a], "--selftest-xtclock") == 0) { extern int selftest_xtclock(void); return selftest_xtclock(); }   /* selftest_xtclock.c (0.4.2 audit r2, FW2-1) */
         if (strcmp(argv[a], "--selftest-autokeep") == 0) { extern int selftest_autokeep(void); return selftest_autokeep(); }   /* selftest_autokeep.c: THE AUTO-KEEPER (common/autokeep.h) */
@@ -26652,6 +26695,7 @@ int main(int argc, char **argv) {
             return clip(argv[a + 1], a + 2 < argc ? atoi(argv[a + 2]) : 6);
         if (strcmp(argv[a], "--snapshot") == 0 && a + 1 < argc) {
             if (!getenv("POCKET_TANK_SAVE")) setenv("POCKET_TANK_SAVE", "/tmp/pocket-tank-snapshot.sav", 1);   /* the pictures never write the sim's own tank (2026-10-06) */
+            if (getenv("PT_CAGE_ON")) cage_set_on(true);   /* pocket-cage: the pictures with the cage's birds (the tests draw the tank) */
             return snapshot(argv[a + 1], a + 2 < argc ? atoi(argv[a + 2]) : 20); }
         if (strcmp(argv[a], "--selftest") == 0) return selftest();
         if (strcmp(argv[a], "--bench") == 0) return bench();
@@ -26786,22 +26830,23 @@ int main(int argc, char **argv) {
         if (strcmp(argv[a], "--battery") == 0 && a + 1 < argc) sim_bat_pct = fminf(100, fmaxf(0, (float)atof(argv[++a])));
         if (strcmp(argv[a], "--fast") == 0 && a + 1 < argc) progression_time_scale = (float)atof(argv[++a]);
         if (strcmp(argv[a], "--zoom") == 0 && a + 1 < argc) zoom = atoi(argv[++a]);
+        if (strcmp(argv[a], "--turn") == 0 && a + 1 < argc) { const int q = atoi(argv[++a]); s_turn = q == 1 || q == 3 ? q : 0; }   /* pocket-cage: THE TURN, 0 / 1 / 3 */
         if (strcmp(argv[a], "--fullscreen") == 0) fullscreen = true;
     }
     if (zoom < 1) zoom = 1; if (zoom > 8) zoom = 8;
     if (fresh) {
-        char cmd[600]; snprintf(cmd, sizeof cmd, "rm -f '%s/.cache/pocket-tank/tank.sav'", getenv("HOME") ? getenv("HOME") : ".");
+        char cmd[600]; snprintf(cmd, sizeof cmd, "rm -f '%s/.cache/" PT_APP_DIR "/tank.sav'", getenv("HOME") ? getenv("HOME") : ".");
         (void)system(cmd);
     }
     if (creator) {                         /* (0.4.3 item 10) the creator and THE FISH LAB to try: a save of its own, started over each time */
-        char p[512]; snprintf(p, sizeof p, "%s/.cache/pocket-tank/creator.sav", getenv("HOME") ? getenv("HOME") : ".");
+        char p[512]; snprintf(p, sizeof p, "%s/.cache/" PT_APP_DIR "/creator.sav", getenv("HOME") ? getenv("HOME") : ".");
         remove(p); setenv("POCKET_TANK_SAVE", p, 1);
-        snprintf(p, sizeof p, "%s/.cache/pocket-tank/creator-storage.bin", getenv("HOME") ? getenv("HOME") : "."); remove(p); setenv("POCKET_TANK_STORAGE", p, 1);
-        snprintf(p, sizeof p, "%s/.cache/pocket-tank/creator-frame", getenv("HOME") ? getenv("HOME") : "."); setenv("POCKET_TANK_FRAME", p, 1);
+        snprintf(p, sizeof p, "%s/.cache/" PT_APP_DIR "/creator-storage.bin", getenv("HOME") ? getenv("HOME") : "."); remove(p); setenv("POCKET_TANK_STORAGE", p, 1);
+        snprintf(p, sizeof p, "%s/.cache/" PT_APP_DIR "/creator-frame", getenv("HOME") ? getenv("HOME") : "."); setenv("POCKET_TANK_FRAME", p, 1);
         { char cmd[700]; snprintf(cmd, sizeof cmd, "rm -rf '%s' && mkdir -p '%s'", p, p); (void)system(cmd); }
     }
     if (forms) {                           /* a save of its own, started over each time: the keeper's sim tank is left alone */
-        char p[512]; snprintf(p, sizeof p, "%s/.cache/pocket-tank/forms.sav", getenv("HOME") ? getenv("HOME") : ".");
+        char p[512]; snprintf(p, sizeof p, "%s/.cache/" PT_APP_DIR "/forms.sav", getenv("HOME") ? getenv("HOME") : ".");
         remove(p); setenv("POCKET_TANK_SAVE", p, 1);
     }
     progression_boot(&tank);               /* restore, or a new random pair */
@@ -26842,7 +26887,7 @@ int main(int argc, char **argv) {
         }
     }
     { char title[64];
-      snprintf(title, sizeof title, zoom > 1 && !fullscreen ? "pocket-tank sim %dx%d x%d" : "pocket-tank sim %dx%d", TANK_W, TANK_H, zoom);
+      snprintf(title, sizeof title, zoom > 1 && !fullscreen ? PT_APP_NAME " sim %dx%d x%d" : PT_APP_NAME " sim %dx%d", TANK_W, TANK_H, zoom);
       if (!SDL_CreateWindowAndRenderer(title, TANK_W * zoom, TANK_H * zoom, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, &s_win, &s_ren) ||
           !(s_tex = SDL_CreateTexture(s_ren, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, TANK_W, TANK_H))) {
           printf("SDL video failed: %s\n", SDL_GetError());
@@ -26854,10 +26899,17 @@ int main(int argc, char **argv) {
     SDL_SetTextureScaleMode(s_tex, SDL_SCALEMODE_NEAREST);   /* pixels stay crisp */
 #endif
     SDL_SetRenderDrawColor(s_ren, 0, 0, 0, 255);
+    cage_set_on(!getenv("PT_CAGE_OFF"));          /* pocket-cage: the window shows the cage (PT_CAGE_OFF=1: the tank, as upstream) */
+    if (cage_on()) sim_cage_load();
     if (fullscreen) {                            /* the biggest whole-pixel zoom the desktop fits (an explicit --zoom only ever shrinks it) */
         s_full_zoom = zoom > 1 ? zoom : 0;
         SDL_SetWindowFullscreen(s_win, true);
         SDL_SyncWindow(s_win);
+    }
+    if (s_turn < 0) {                            /* THE TURN, unset: a tall glass on a wide screen (fullscreen) is turned clockwise */
+        int ow = 0, oh = 0; SDL_GetCurrentRenderOutputSize(s_ren, &ow, &oh);
+        s_turn = fullscreen && TANK_H > TANK_W && ow > oh ? 1 : 0;
+        if (s_turn) printf("the glass turned a quarter clockwise for the %dx%d screen (--turn 3 the other way, --turn 0 not at all)\n", ow, oh);
     }
     if (zoom > 1 || fullscreen) {
         int ww = 0, wh = 0; SDL_GetWindowSize(s_win, &ww, &wh);
@@ -26898,7 +26950,7 @@ int main(int argc, char **argv) {
 #ifdef PT_TOUCH_UI   /* (apktank) the app sent to the background may never come back: save first, as the sleep key does */
             if (android_ui_event(&ev)) continue;     /* the MENU button, Back */
             if (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN && ev.button.button == SDL_BUTTON_LEFT) tap_down = true;
-            if (ev.type == SDL_EVENT_WILL_ENTER_BACKGROUND || ev.type == SDL_EVENT_TERMINATING) progression_save(&tank);
+            if (ev.type == SDL_EVENT_WILL_ENTER_BACKGROUND || ev.type == SDL_EVENT_TERMINATING) { progression_save(&tank); sim_cage_save(); }
             if (ev.type == SDL_EVENT_DID_ENTER_FOREGROUND) last_ms = SDL_GetTicks();   /* no long frame after the pause */
 #endif
         }
@@ -26919,6 +26971,8 @@ int main(int argc, char **argv) {
             SDL_RenderCoordinatesFromWindow(s_ren, fmx, fmy, &fmx, &fmy);   /* (points -> the renderer's pixels) */
             mx = (int)SDL_floorf((fmx - ox) / sc);
             my = (int)SDL_floorf((fmy - oy) / sc);
+            if (s_turn == 1) { const int u = mx, v = my; mx = v; my = TANK_H - 1 - u; }        /* THE TURN: the screen's point back on the glass */
+            else if (s_turn == 3) { const int u = mx, v = my; mx = TANK_W - 1 - v; my = u; }
             if (mx < 0 || mx >= TANK_W || my < 0 || my >= TANK_H) {   /* the bars: a hand near the tank, never a touch */
                 mpress = false;
                 mx = mx < 0 ? 0 : mx >= TANK_W ? TANK_W - 1 : mx;
@@ -27460,7 +27514,7 @@ int main(int argc, char **argv) {
                    tank.veg_growth[0], tank.veg_growth[1], tank.veg_growth[2]);
         }
         gdown = k[SDL_SCANCODE_G];
-        if (k[SDL_SCANCODE_Q] || k[SDL_SCANCODE_ESCAPE] || quit) { progression_save(&tank); break; }
+        if (k[SDL_SCANCODE_Q] || k[SDL_SCANCODE_ESCAPE] || quit) { progression_save(&tank); sim_cage_save(); break; }
         if (k[SDL_SCANCODE_F] && !fdown) tank_feed(&tank, (float)mx, 3);
         if (k[SDL_SCANCODE_N] && !ndown) tank_toggle_light(&tank);
         if (k[SDL_SCANCODE_A]) tank_light_auto(&tank);

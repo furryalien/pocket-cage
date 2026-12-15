@@ -39,3 +39,8 @@ tools/boards.local.sh
 sim/build-square/
 sim/fishsim-square
 sim/build-arm*/
+
+# pocket-cage: make CAGE=1
+sim/cagesim
+sim/cagesim-*
+sim/build*-cage/

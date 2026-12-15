@@ -6,7 +6,7 @@
 #include "version.h"
 
 /* ---- frames: a 12-byte header, then the type's body. Little-endian. ---- */
-#define LINK_MAGIC 0x4b4cu   /* "LK" */
+#define LINK_MAGIC 0x4347u   /* "CG": pocket-cage (2026-12-13). pocket-tank's is 0x4b4c "LK", so a cage and a tank never link */
 enum {
     FR_BEACON = 1, FR_JOIN, FR_LINKED, FR_UNLINK, FR_OFFER, FR_ACCEPT, FR_REFUSE, FR_GO,
     FR_VISIT, FR_LEASE, FR_RETURN, FR_HOME, FR_RECALL, FR_DROP, FR_GOHOME,

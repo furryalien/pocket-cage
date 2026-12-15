@@ -19,8 +19,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "version.h"   /* PT_APP_NAME, PT_APP_DIR */
 
-#define TAG "pocket-tank"
+#define TAG PT_APP_NAME
 
 extern int pt_sim_main(int argc, char **argv);
 
@@ -54,14 +55,14 @@ int main(int argc, char **argv)
     }
     char p[1024];
 
-    snprintf(p, sizeof p, "%s/pocket-tank.log", files);
+    snprintf(p, sizeof p, "%s/" PT_APP_NAME ".log", files);
     if (!freopen(p, "w", stdout)) __android_log_print(ANDROID_LOG_WARN, TAG, "no log file %s", p);
     setvbuf(stdout, NULL, _IOLBF, 0);
 
     snprintf(p, sizeof p, "%s/model/out", files);           SDL_CreateDirectory(p);
     snprintf(p, sizeof p, "%s/assets/sounds", files);       SDL_CreateDirectory(p);
     snprintf(p, sizeof p, "%s/sim", files);                 SDL_CreateDirectory(p);
-    snprintf(p, sizeof p, "%s/.cache/pocket-tank", files);  SDL_CreateDirectory(p);
+    snprintf(p, sizeof p, "%s/.cache/" PT_APP_DIR, files);  SDL_CreateDirectory(p);
 
     snprintf(p, sizeof p, "%s/model/out/model_q4.bin", files);     stage_asset("model_q4.bin", p);
     snprintf(p, sizeof p, "%s/model/out/tokenizer.bin", files);    stage_asset("tokenizer.bin", p);
@@ -77,7 +78,7 @@ int main(int argc, char **argv)
 
     __android_log_print(ANDROID_LOG_INFO, TAG, "starting the tank in %s", files);
     /* --fullscreen: SDL hides the status and navigation bars only for a fullscreen window */
-    char *args[] = { "pocket-tank", "--fullscreen", NULL };
+    char *args[] = { PT_APP_NAME, "--fullscreen", NULL };
     int r = pt_sim_main(2, args);
     __android_log_print(ANDROID_LOG_INFO, TAG, "the tank stopped (%d)", r);
     fflush(stdout);

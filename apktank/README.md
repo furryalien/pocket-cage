@@ -66,7 +66,7 @@ For Android 4.1 - 4.4 (API 16 - 20), which SDL3 cannot reach, see [`legacy/`](le
 the same sim on SDL2 2.26 and NDK r23c, through an SDL3-on-SDL2 header.
 
 On the phone the app keeps everything in its private storage:
-`files/.cache/pocket-tank/` holds the saves, and `files/pocket-tank.log` holds
+`files/.cache/pocket-cage/` holds the saves, and `files/pocket-cage.log` holds
 what the sim prints.
 
 ## Build

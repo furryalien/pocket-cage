@@ -26,9 +26,10 @@ static void android_autokeep(float dt) {
     const bool busy = setup_active() || update_mode || confirm_view || milestones_view || settings_view || shop_view ||
                       updates_view || battery_view || adv_up() || tank.tool != TOOL_HAND;
     const autokeep_did_t d = autokeep_tick(&tank, dt, minute, busy);
-    if (d.trimmed || d.wiped || d.fed || d.lights)
-        printf("autokeep: %d fronds trimmed, %d algae cells wiped, %d pellets%s\n", d.trimmed, d.wiped, d.fed,
-               d.lights > 0 ? ", lights on" : d.lights < 0 ? ", lights out" : "");
+    if (d.trimmed || d.wiped || d.fed || d.lights || d.cage)
+        printf("autokeep: %d fronds trimmed, %d algae cells wiped, %d pellets%s%s%s%s\n", d.trimmed, d.wiped, d.fed,
+               d.lights > 0 ? ", lights on" : d.lights < 0 ? ", lights out" : "",
+               d.cage & 1 ? ", the seed cup filled" : "", d.cage & 2 ? ", the water dish filled" : "", d.cage & 4 ? ", the floor cleaned" : "");
 }
 
 #ifdef PT_TABLET
@@ -207,7 +208,7 @@ static void android_first_help(void) {
     const char *home = getenv("HOME");
     if (!home) return;
     char path[512];
-    snprintf(path, sizeof path, "%s/.cache/pocket-tank/android-help-seen", home);
+    snprintf(path, sizeof path, "%s/.cache/" PT_APP_DIR "/android-help-seen", home);
     FILE *f = fopen(path, "rb");
     if (f) { fclose(f); return; }
     android_help();

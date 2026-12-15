@@ -33,7 +33,7 @@ android {
     }
 
     defaultConfig {
-        applicationId 'org.pockettank.sim'
+        applicationId 'org.pocketcage.sim'   // pocket-cage: its own app beside pocket-tank (the Java package stays org.pockettank.sim)
         minSdk 21
         targetSdk 35
         versionCode ptVerCode

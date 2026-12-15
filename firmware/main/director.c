@@ -1609,7 +1609,7 @@ static void run(tank_t *t, char *line) {
  * real list in provisioning mode (below). The parser rides the
  * console's byte stream: the six header bytes are matched as they arrive
  * and pulled back out of the command line when they complete. */
-#define IMPROV_URL "https://pocketank.com/updates/"
+#define IMPROV_URL "https://github.com/furryalien/pocket-cage"   /* pocket-cage (was pocketank.com/updates/) */
 /* The handshake's flight recorder (2026-10-04): what the page asked and what the tank answered,
  * across resets (RTC memory, the batlog's pattern), read back with the director's `improv`. The
  * page's connect could not be reproduced from a script - this is the tank's own account of it. */

@@ -81,12 +81,15 @@ static const char *TAG = "net";
 /* the release channel: latest-<board>.json, the board this tank IS (0.3.9.3,
  * update_target_board: another board's version installed here fetches this
  * board's own) */
-#define OTA_MANIFEST_BASE "https://github.com/mediacutlet/pocket-tank/releases/latest/download/latest-"
+/* pocket-cage (2026-12-13): the cage's own channel, never pocket-tank's. Until pocket-cage publishes a release the
+ * manifest is a 404 and a cage stays on what it runs (and PT_BOARD_MAGIC refuses a tank's image regardless). */
+#define OTA_MANIFEST_BASE "https://github.com/furryalien/pocket-cage/releases/latest/download/latest-"
 /* the Hatchery Crew check (docs/hatchery-crew.md, 0.4.1): asked before the
  * manifest; a crew board is pointed at the early builds' manifest. Any
  * answer but a clear one leaves the release channel alone. */
 #define CREW_CHECK_URL    "https://pocketank.com/crew/check.php"
 #define CREW_TIMEOUT_MS   6000
+#define PT_CAGE_NO_CREW   1      /* pocket-cage: no crew check (crew_check) */
 /* the board marker: in .rodata_custom_desc, which the linker places right
  * after esp_app_desc_t - a fixed offset in the image (PT_BOARD_MARKER_OFFSET;
  * tools/make_ota_manifest.py and make_installer.py read it back from the .bin) */
@@ -799,6 +802,7 @@ static int http_get_small(const char *url, char *buf, int cap, int timeout_ms, i
  * stop a public update. */
 static void crew_check(char *manifest, size_t cap, char *buf, int bufcap) {
     manifest[0] = 0;
+    if (PT_CAGE_NO_CREW) return;               /* pocket-cage: the Hatchery Crew is pocket-tank's; a cage is never asked */
     char code[NET_CODE_LEN + 1];
     if (!net_port_board_code(code)) return;
     uint8_t h[32]; mbedtls_sha256((const uint8_t *)code, NET_CODE_LEN, h, 0);

@@ -35,7 +35,7 @@
 static const char *creds_path(void) {
     static char p[512];
     if (getenv("POCKET_TANK_WIFI")) return getenv("POCKET_TANK_WIFI");
-    snprintf(p, sizeof p, "%s/.cache/pocket-tank/wifi.txt", getenv("HOME") ? getenv("HOME") : ".");
+    snprintf(p, sizeof p, "%s/.cache/" PT_APP_DIR "/wifi.txt", getenv("HOME") ? getenv("HOME") : ".");
     return p;
 }
 static void chomp(char *s) { size_t n = strlen(s); while (n && (s[n - 1] == '\n' || s[n - 1] == '\r')) s[--n] = 0; }
@@ -118,7 +118,7 @@ bool net_port_board_code(char out[NET_CODE_LEN + 1]) {
     if (e && strlen(e) == NET_CODE_LEN) { snprintf(out, NET_CODE_LEN + 1, "%s", e); return true; }
     char p[512];
     if (getenv("POCKET_TANK_BOARD_CODE_FILE")) snprintf(p, sizeof p, "%s", getenv("POCKET_TANK_BOARD_CODE_FILE"));
-    else snprintf(p, sizeof p, "%s/.cache/pocket-tank/board_code.txt", getenv("HOME") ? getenv("HOME") : ".");
+    else snprintf(p, sizeof p, "%s/.cache/" PT_APP_DIR "/board_code.txt", getenv("HOME") ? getenv("HOME") : ".");
     FILE *f = fopen(p, "r");
     if (f) { char b[32] = ""; bool ok = fgets(b, sizeof b, f) != NULL; fclose(f); chomp(b);
              if (ok && strlen(b) == NET_CODE_LEN) { snprintf(out, NET_CODE_LEN + 1, "%s", b); return true; } }

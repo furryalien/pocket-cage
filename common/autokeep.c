@@ -1,5 +1,6 @@
 /* autokeep.c - THE AUTO-KEEPER: see autokeep.h */
 #include "autokeep.h"
+#include "cage.h"
 
 static float s_look_acc;          /* seconds toward the next look */
 static float s_since_meal = AK_FEED_GAP_S;
@@ -61,7 +62,7 @@ static bool passed(int from, int to, int target)
 
 autokeep_did_t autokeep_tick(tank_t *t, float dt, int minute_of_day, bool busy)
 {
-    autokeep_did_t did = { 0, 0, 0, 0 };
+    autokeep_did_t did = { 0, 0, 0, 0, 0 };
     s_since_meal += dt;
     if (busy) return did;                               /* (the minute is not taken: a switch time passed under a page still lands) */
     s_look_acc += dt;
@@ -70,6 +71,10 @@ autokeep_did_t autokeep_tick(tank_t *t, float dt, int minute_of_day, bool busy)
 
     did.trimmed = autokeep_trim(t);
     did.wiped = autokeep_wipe(t);
+#ifdef PT_CAGE
+    if (cage_on()) did.cage = cage_autokeep(t);           /* pocket-cage: the cup, the dish, the floor - and no pellets from the top */
+    else
+#endif
     if (s_since_meal >= AK_FEED_GAP_S && (did.fed = autokeep_feed(t)) > 0) s_since_meal = 0;
 
     if (minute_of_day >= 0) {

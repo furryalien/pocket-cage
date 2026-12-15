@@ -3362,7 +3362,7 @@ typedef struct { uint8_t b[LINK_FRAME_MAX]; int n; } kw_t;
 static void k8(kw_t *w, uint32_t v) { if (w->n < LINK_FRAME_MAX) w->b[w->n++] = (uint8_t)v; }
 static void k16(kw_t *w, uint32_t v) { k8(w, v); k8(w, v >> 8); }
 static void k32(kw_t *w, uint32_t v) { k16(w, v & 0xffff); k16(w, v >> 16); }
-static void khdr(kw_t *w, int type) { w->n = 0; k16(w, 0x4b4c); k8(w, LINK_PROTO); k8(w, (uint32_t)type); k32(w, KB); k32(w, KA.uid); }
+static void khdr(kw_t *w, int type) { w->n = 0; k16(w, 0x4347);   /* link.c LINK_MAGIC, pocket-cage's "CG" */ k8(w, LINK_PROTO); k8(w, (uint32_t)type); k32(w, KB); k32(w, KA.uid); }
 static void kpp(kw_t *w, const passport_t *pp) { uint8_t b[PASSPORT_MAX_BYTES]; int n = passport_write(pp, b, sizeof b); k8(w, (uint32_t)n); for (int i = 0; i < n; i++) k8(w, b[i]); }
 static void krx(kw_t *w) { link_rx(KL, w->b, w->n, -40, know); }
 static void k_beacon(void) {                              /* B: link mode, linked LEFT to A once it is */

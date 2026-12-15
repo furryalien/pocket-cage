@@ -37,6 +37,7 @@ typedef struct {
     int wiped;         /* algae cells wiped */
     int fed;           /* pellets dropped */
     int lights;        /* +1 turned on, -1 turned off, 0 neither */
+    int cage;          /* pocket-cage (PT_CAGE): cage_autokeep's 1 the seed, 2 the water, 4 the floor */
 } autokeep_did_t;
 
 /* once a frame. minute_of_day: local time, 0..1439, or -1 if the clock is not known (no lights then).

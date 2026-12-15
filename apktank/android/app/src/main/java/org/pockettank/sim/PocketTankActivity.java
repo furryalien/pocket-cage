@@ -21,9 +21,58 @@ import org.libsdl.app.SDLActivity;
 /* The pocket-tank simulator (sim/) in SDL3's activity: libSDL3.so, then
  * libmain.so (apktank/platform/android_main.c + the sim). */
 public class PocketTankActivity extends SDLActivity {
+    /* pocket-cage: one library a screen shape (libmain_<height>.so, the cage 410 wide): the one whose
+     * cage covers the most of this screen, stood up (a 16:10 tablet 656, a 16:9 screen 720, a 20:9
+     * phone 880). The tank's build has the one libmain.so. */
+    private static String sMain;
+
+    @SuppressWarnings("deprecation")
+    private String pickMain() {
+        String hs = BuildConfig.CAGE_HEIGHTS;
+        if (hs == null || hs.isEmpty()) return "main";
+        android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+        float sw = Math.min(dm.widthPixels, dm.heightPixels), sh = Math.max(dm.widthPixels, dm.heightPixels);
+        String best = null; float bestCover = -1;
+        for (String h : hs.split(",")) {
+            float cw = 410f, ch = Float.parseFloat(h.trim());
+            float sc = Math.min(sw / cw, sh / ch);                  /* fit inside, as the sim's scaler (or cover within 3%) */
+            float cover = (cw * sc * ch * sc) / (sw * sh);
+            if (cover > bestCover + 1e-4f) { bestCover = cover; best = h.trim(); }
+        }
+        android.util.Log.i("pocket-cage", "screen " + (int) sw + "x" + (int) sh + ": the cage 410x" + best
+                           + " (covers " + Math.round(bestCover * 100) + "%)");
+        return "main_" + best;
+    }
+
     @Override
     protected String[] getLibraries() {
-        return new String[] { "SDL3", "main" };
+        if (sMain == null) sMain = pickMain();
+        return new String[] { "SDL3", sMain };
+    }
+
+    /* Android 10 and older: the app is fullscreen from the start. SDL's own switch
+     * (the sim's --fullscreen) comes once the game is drawing, and the surface grows
+     * under it as the bars go; on Android 7 (a Fire HD6) every frame after that grow
+     * was black. So here the bars go before the surface is made, and SDL's "not
+     * fullscreen" at start is read as fullscreen: the surface is made at its full
+     * size and never changes. (Android 11+ hides the bars in onCreate below.) */
+    private static final boolean EARLY_FULLSCREEN = Build.VERSION.SDK_INT < 30;
+
+    @SuppressWarnings("deprecation")
+    private void hideBarsOld() {
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
+    }
+
+    @Override
+    protected boolean sendCommand(int command, Object data) {
+        if (EARLY_FULLSCREEN && command == COMMAND_CHANGE_WINDOW_STYLE) data = Integer.valueOf(1);
+        return super.sendCommand(command, data);
     }
 
     /* Edge to edge: draw behind the bars and the cutout, bars hidden
@@ -31,6 +80,7 @@ public class PocketTankActivity extends SDLActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (EARLY_FULLSCREEN) hideBarsOld();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams lp = getWindow().getAttributes();

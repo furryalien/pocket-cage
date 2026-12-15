@@ -165,7 +165,17 @@ enum { FINS_CLASSIC, FINS_VEIL, FINS_SAIL, FINS_N };
  * the three markings as tiles and reaches SOLID by deselecting the picked one */
 enum { PATTERN_BARS, PATTERN_MASK, PATTERN_EYEBAND, PATTERN_SOLID, PATTERN_N };
 #define PATTERN_TILES 3
+#ifdef PT_CAGE
+/* pocket-cage: a body's and its fins' names are the cage's when it is on (a family: FINCH, PARAKEET, PARROT; a kind:
+ * PLAIN, CRESTED, PAINTED - the two make the species, cage.c) and the tank's when it is off */
+const char *const *tank_shape_names(void);
+const char *const *tank_fins_names(void);
+#define SHAPE_NAMES (tank_shape_names())
+#define FINS_NAMES  (tank_fins_names())
+extern const char *const PATTERN_NAMES[PATTERN_N];
+#else
 extern const char *const SHAPE_NAMES[SHAPE_N], *const FINS_NAMES[FINS_N], *const PATTERN_NAMES[PATTERN_N];
+#endif
 /* heredity (0.4): five genes. Every fish SHOWS one copy of each and CARRIES a
  * second it does not show. A fry takes one copy from each parent - the one
  * that parent shows, or GENE_PASS_CARRIED of the time the one it carries -

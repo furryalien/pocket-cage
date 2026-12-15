@@ -225,8 +225,15 @@ const cluster_scheme_t CLUSTER_SCHEMES[CLUSTER_SCHEME_N] = {
     { "DUSK",   0xd24bb4, 0x2ec9b4, 0xf2c23a },
 };
 
+#ifdef PT_CAGE
+static const char *const TANK_SHAPE_NAMES[SHAPE_N] = { "CLASSIC", "SLENDER", "BULBOUS" };
+static const char *const TANK_FINS_NAMES[FINS_N]   = { "CLASSIC", "VEIL", "SAIL" };
+const char *const *tank_shape_names(void) { const char *const *c = cage_shape_names(); return c ? c : TANK_SHAPE_NAMES; }
+const char *const *tank_fins_names(void)  { const char *const *c = cage_fins_names();  return c ? c : TANK_FINS_NAMES; }
+#else
 const char *const SHAPE_NAMES[SHAPE_N]     = { "CLASSIC", "SLENDER", "BULBOUS" };
 const char *const FINS_NAMES[FINS_N]       = { "CLASSIC", "VEIL", "SAIL" };
+#endif
 const char *const PATTERN_NAMES[PATTERN_N] = { "BARS", "MASK", "EYE BAND", "SOLID" };
 const char *const GENE_NAMES[GENE_N]       = { "SHAPE", "FINS", "PATTERN", "BODY", "MARKINGS" };
 int tank_gene_values(int g) { return g == GENE_SHAPE ? SHAPE_N : g == GENE_FINS ? FINS_N : g == GENE_PATTERN ? PATTERN_N : LOOK_N; }
@@ -1069,11 +1076,18 @@ int tank_nursery_bed(const tank_t *t) {
     int best = -1;
     for (int b = 0; b < tank_veg_beds(t); b++)
         if (t->veg_growth[b] >= VEG_NURSERY && (best < 0 || t->veg_growth[b] > t->veg_growth[best])) best = b;
+#ifdef PT_CAGE
+    if (best < 0 && cage_on() && tank_veg_beds(t) > 0) best = 0;   /* a cage's nursery is its nest box, always there (its "grass" is the
+                                                                     * millet, which the keeper trims) */
+#endif
     return best;
 }
 /* where the pair circles: low inside the nursery bed, a flat loop that weaves
  * the fronds (body centre ~14 px off the floor line) */
 static void court_site(const tank_t *t, float *cx, float *cy, float *rx) {
+#ifdef PT_CAGE
+    if (cage_on()) { cage_nest_site(cx, cy, rx); return; }                  /* a cage: the nest box */
+#endif
     int b = tank_nursery_bed(t);
     if (b < 0) { *cx = t->reef_x + 26; *cy = TANK_BOT - 78; *rx = 26; return; }   /* legacy spot */
     float x0, x1; tank_veg_bed(t, b, &x0, &x1, NULL, NULL);
@@ -3852,7 +3866,7 @@ void tank_touch_hold(tank_t *t, float x, float y) {
 
 void tank_touch_drag(tank_t *t, float x, float y) {
 #ifdef PT_CAGE
-    if (cage_on()) cage_wipe(t, x, y);             /* a stroke along the floor cleans it (cage.c) */
+    if (cage_on()) { cage_wipe(t, x, y); cage_cut(t, x, y); }   /* a stroke along the floor cleans it; the scissors cut the millet (cage.c) */
 #endif
     tank_handled(t);
     t->drag_active = true;
@@ -3874,6 +3888,9 @@ void tank_touch_drag(tank_t *t, float x, float y) {
                 t->slash_wall = (int8_t)veg_wall_frond(t, b, x, y, SLASH_START_PX);
         if (t->slash_wall) t->slash_armed = true;
         if (t->tool != TOOL_SCISSORS) { t->slash_armed = false; t->slash_wall = 0; }   /* only the scissors cut (0.4.2: no bare-finger slash - the LOCK sunset) */
+#ifdef PT_CAGE
+        if (cage_on()) { t->slash_armed = false; t->slash_wall = 0; }   /* the cage's millet is cut in cage_cut, not where the grass would stand */
+#endif
         t->slash_engaged = t->slash_cut = false; t->wipe_sounded = false;
         t->slash_x0 = x; t->slash_y0 = y; t->slash_h = t->slash_v = 0;
     }

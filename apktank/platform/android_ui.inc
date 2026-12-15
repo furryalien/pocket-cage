@@ -180,6 +180,23 @@ static int android_ask(const char *title, const char *msg, const char *const *la
     return id;
 }
 
+#ifdef PT_CAGE
+static const char ANDROID_HELP[] =
+    "SEED: tap the seed cup to fill it, or Menu > Seed. WATER: tap the water dish, or Menu > Water.\n"
+    "BIRDS: tap a bird for its card. Tap the card for the keeper page: badges, the shop, settings.\n"
+    "CALL: rest a finger still in the cage. Birds that trust you come over.\n"
+    "CLEAN: stroke along the floor of the cage to sweep the droppings away.\n"
+    "MILLET: Menu > Scissors, then drag sideways across a spray to trim it. DONE puts them away.\n"
+    "NIGHT: tap the folded cloth on top of the cage to cover it, tap the cover to lift it (or Menu > Cover).\n"
+    "The cage also keeps itself: the cup and the dish are filled, a dirty floor swept, "
+    "and the cover goes on at 21:30 and off at 7:00.\n"
+    "Three quick taps scare the birds.\n"
+#ifdef PT_TABLET
+    "MENU: the button at the top left. Menu > Quit saves and closes the cage.";
+#else
+    "MENU: the button at the top left, or Back.";
+#endif
+#else
 static const char ANDROID_HELP[] =
     "FEED: tap along the very top edge of the water, or Menu > Feed.\n"
     "FISH: tap a fish for its card. Tap the card for the keeper page: "
@@ -196,6 +213,7 @@ static const char ANDROID_HELP[] =
     "MENU: the button at the top left. Menu > Quit saves and closes the tank.";
 #else
     "MENU: the button at the top left, or Back.";
+#endif
 #endif
 
 static void android_help(void) {
@@ -229,19 +247,43 @@ static void android_pick_tool(int tool, const char *name) {
 }
 
 static void android_menu(void) {
-    enum { M_FEED, M_LIGHTS, M_KEEPER, M_SHOP, M_SPONGE, M_SCISSORS, M_HELP, M_QUIT, M_CLOSE };
-#ifdef PT_TABLET   /* (w3tank) a desktop app: the menu can also save and close it (the sim's Q) */
+    enum { M_FEED, M_LIGHTS, M_KEEPER, M_SHOP, M_SPONGE, M_SCISSORS, M_HELP, M_QUIT, M_CLOSE, M_WATER };
+#ifdef PT_CAGE   /* pocket-cage: the seed cup, the water dish and the cover in place of the feeding, the light and the sponge */
+#ifdef PT_TABLET
+    static const char *const L[] = { "Seed", "Water", "Cover", "Keeper", "Shop", "Scissors", "Help", "Quit", "Close" };
+    static const int ID[] = { M_FEED, M_WATER, M_LIGHTS, M_KEEPER, M_SHOP, M_SCISSORS, M_HELP, M_QUIT, M_CLOSE };
+#else
+    static const char *const L[] = { "Seed", "Water", "Cover", "Keeper", "Shop", "Scissors", "Help", "Close" };
+    static const int ID[] = { M_FEED, M_WATER, M_LIGHTS, M_KEEPER, M_SHOP, M_SCISSORS, M_HELP, M_CLOSE };
+#endif
+    const char *const title = "Pocket Cage",
+                      *const what = "Keeper: your birds, badges and settings. Shop: spend sand dollars.\n"
+                                    "Scissors trim the millet: drag sideways across a spray, then DONE.";
+#elif defined(PT_TABLET)   /* (w3tank) a desktop app: the menu can also save and close it (the sim's Q) */
     static const char *const L[] = { "Feed", "Lights", "Keeper", "Shop", "Sponge", "Scissors", "Help", "Quit", "Close" };
     static const int ID[] = { M_FEED, M_LIGHTS, M_KEEPER, M_SHOP, M_SPONGE, M_SCISSORS, M_HELP, M_QUIT, M_CLOSE };
 #else
     static const char *const L[] = { "Feed", "Lights", "Keeper", "Shop", "Sponge", "Scissors", "Help", "Close" };
     static const int ID[] = { M_FEED, M_LIGHTS, M_KEEPER, M_SHOP, M_SPONGE, M_SCISSORS, M_HELP, M_CLOSE };
 #endif
+#ifndef PT_CAGE
+    const char *const title = "Pocket Tank",
+                      *const what = "Keeper: your fish, badges and settings. Shop: spend sand dollars.\n"
+                                    "Sponge wipes algae, Scissors trim the grass: drag, then DONE.";
+#endif
     const int n = (int)(sizeof L / sizeof L[0]);
-    const int at = android_ask("Pocket Tank",
-                               "Keeper: your fish, badges and settings. Shop: spend sand dollars.\n"
-                               "Sponge wipes algae, Scissors trim the grass: drag, then DONE.", L, n);
+    const int at = android_ask(title, what, L, n);
     switch (at >= 0 && at < n ? ID[at] : M_CLOSE) {
+#ifdef PT_CAGE
+    case M_FEED: case M_WATER: {                     /* a tap on the cup or the dish, as a finger would */
+        if (tank.tool != TOOL_HAND) tank_set_tool(&tank, TOOL_HAND);
+        float x, y;
+        if (ID[at] == M_FEED) cage_seed_spot(&x, &y); else cage_water_spot(&x, &y);
+        tank_touch_tap(&tank, x, y);
+        printf("menu: the %s filled\n", ID[at] == M_FEED ? "seed cup" : "water dish");
+        break; }
+    case M_LIGHTS: cage_cover_toggle(&tank); printf("menu: the cover %s\n", tank_light_off_kept(&tank) ? "down" : "up"); break;
+#else
     case M_FEED: {                                   /* a pinch at the surface, as a tap on the top edge drops it */
         if (tank.tool != TOOL_HAND) tank_set_tool(&tank, TOOL_HAND);
         const float x = TANK_W * (0.30f + 0.40f * (float)rand() / (float)RAND_MAX);
@@ -249,6 +291,7 @@ static void android_menu(void) {
         printf("menu: fed at x %.0f\n", x);
         break; }
     case M_LIGHTS: tank_toggle_light(&tank); printf("menu: lights %s\n", tank.night ? "out" : "on"); break;
+#endif
     case M_KEEPER: android_close_pages(); selected_fish = -1; milestones_view = true; break;
     case M_SHOP: android_close_pages(); selected_fish = -1; shop_view = true; break;
     case M_SPONGE: android_pick_tool(TOOL_SPONGE, "sponge"); break;

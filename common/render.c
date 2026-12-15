@@ -4,6 +4,9 @@
  * into a bare RGB565 buffer; night dims the palette. */
 #include "render.h"
 #include "cage.h"         /* pocket-cage: THE BIRD CAGE */
+#ifdef PT_CAGE
+#include "cage_icons.h"   /* (the cage's own badge pictures) */
+#endif
 #ifdef TANK_P4                                    /* THE BIG SCREENS' PAGES (render_big.c, included at this file's end): the keeper page's own
                                                      public names are that file's there; the small page keeps them as <name>_small */
 void render_milestones_small(const tank_t *t, uint16_t *fb, int stride);
@@ -13737,6 +13740,13 @@ static const badge_t FISH_BADGES[6] = {
     { MS_FIRST_GRASS, &icon_ms_first_seagrass },      { MS_FIRST_BUBBLES, &icon_ms_first_bubbles },   /* (the third was "first reef" until 0.3.0) */
     { MS_FIRST_FOLLOW, &icon_ms_first_follow },       { MS_FIRST_DART, &icon_ms_first_dart },
 };
+/* a bird's badge picture: the tank's, but the bubbles' is a splash at the water dish in the cage (pocket-cage) */
+static const icon_t *fish_badge_icon(int k) {
+#ifdef PT_CAGE
+    if (cage_on() && FISH_BADGES[k].bit == MS_FIRST_BUBBLES) return &cage_icon_ms_first_splash;
+#endif
+    return FISH_BADGES[k].icon;
+}
 #define TANK_BADGE_N 12                         /* (11 lost the crab's badge off the row: 0.4's FIRST_MUTATION met 0.3.9's CRAB_FIND at the merge) */
 static const badge_t TANK_BADGES[TANK_BADGE_N] = {
     { TMS_FIRST_FEEDING, &icon_ms_first_feeding },    { TMS_FIRST_TRIM, &icon_ms_first_trimming },
@@ -15114,7 +15124,7 @@ void render_milestones(const tank_t *t, uint16_t *fb, int stride) {
         }
         for (int k = 0; k < 6; k++) {
             uint32_t bit = FISH_BADGES[k].bit;
-            badge(&c, MSP_BADGE_X0 + k * MSP_BADGE_DX, top + MSP_ROW_BADGE, FISH_BADGES[k].icon,
+            badge(&c, MSP_BADGE_X0 + k * MSP_BADGE_DX, top + MSP_ROW_BADGE, fish_badge_icon(k),
                   (f->ms_bits & bit) != 0, (f->ms_seen & bit) == 0);
         }
     }
@@ -15603,7 +15613,7 @@ static int ms_open(const tank_t *t, int row, bool tank_row, bool fry_row, int k,
             uint32_t bit = FISH_BADGES[k].bit; bool on = (f->ms_bits & bit) != 0;
             snprintf(g_ms_title, sizeof g_ms_title, "%s", on ? f->name : "NOT YET");
             snprintf(g_ms_caption, sizeof g_ms_caption, "%s", MS_NAMES[bit_index(bit)]);
-            g_ms_lit = on; g_ms_icon = FISH_BADGES[k].icon; g_ms_fish = -1;
+            g_ms_lit = on; g_ms_icon = fish_badge_icon(k); g_ms_fish = -1;
         }
     }
     return MS_TAP_KEPT;
@@ -15963,6 +15973,13 @@ void render_notice(const tank_t *t, uint16_t *fb, int stride, int kind, int fish
         snprintf(title, sizeof title, "LIGHTS OUT");
         snprintf(caption, sizeof caption, "YOU DOUBLE-TAPPED THE GLASS");
         caption2 = "DOUBLE-TAP TO TURN IT ON";
+#ifdef PT_CAGE
+        if (cage_on()) {                                      /* pocket-cage: the cover, by its cloth, a double-tap or the menu */
+            snprintf(title, sizeof title, "GOODNIGHT");
+            snprintf(caption, sizeof caption, "THE CAGE IS COVERED");
+            caption2 = "TAP THE COVER TO LIFT IT";
+        }
+#endif
         /* a crescent moon: a disc with a bite out of it */
         const int R = 20, PX = X + W / 2 - 3, PY = Y + 36;
         for (int dy = -R; dy <= R; dy++) for (int dx = -R; dx <= R; dx++) {
@@ -16005,7 +16022,7 @@ void render_notice(const tank_t *t, uint16_t *fb, int stride, int kind, int fish
             render_fish_preview(fb, stride, X + W / 2, Y + 48, n->size * 1.6f, n->color, n->fin, n->accent, n, FISH_ROOM_CARD, t->clock);
         }
     } else {                                                  /* NOTICE_MILESTONE */
-        for (int k = 0; k < 6; k++) if (FISH_BADGES[k].bit == bit) ic = FISH_BADGES[k].icon;
+        for (int k = 0; k < 6; k++) if (FISH_BADGES[k].bit == bit) ic = fish_badge_icon(k);
         int bi = 0; while (bi < 31 && !(bit & (1u << bi))) bi++;
         if (f) snprintf(title, sizeof title, "%s", f->name);
         snprintf(caption, sizeof caption, "%s", bi < MS_FISH_COUNT ? MS_NAMES[bi] : "");
@@ -16118,11 +16135,18 @@ static const char *const SHP_AREA_NAME[SHP_AREAS] = { "DECORATIONS", "CRITTERS",
 #define SHP_ROW_BG  SHOP_ROW_BG
 #define SHP_MODAL_BG 200             /* g_shp_modal: a background's modal (+ bg) */
 static int g_shp_area;
+#ifdef PT_CAGE   /* pocket-cage: the cage's catalogue (cage.h) - its names and words, its pictures, the pieces it does not sell */
+#define SHP_HIDDEN(i)  cage_item_hidden(i)
+#define SHP_IT(i)      cage_item(i)
+#else
+#define SHP_HIDDEN(i)  false
+#define SHP_IT(i)      (&SD_ITEMS[i])
+#endif
 static int shp_list(const tank_t *t, int *out) {
     static const int DECOR[] = { 0, 2, 3, 4, 8, 12, 9 }, CRIT[] = { 1, 5, 6, 7, 10, 11 };
     int n = 0;
-    if (g_shp_area == SHP_AREA_DECOR) { for (unsigned k = 0; k < sizeof DECOR / sizeof DECOR[0]; k++) if ((DECOR[k] != 8 || progression_pumpkin_offered(t)) && (DECOR[k] != 12 || progression_tree_offered(t))) out[n++] = DECOR[k]; }
-    else if (g_shp_area == SHP_AREA_CRITTERS) { if (shp_fry(t)) out[n++] = -1; for (unsigned k = 0; k < sizeof CRIT / sizeof CRIT[0]; k++) out[n++] = CRIT[k]; out[n++] = SHOP_ROW_BREED; out[n++] = SHOP_ROW_LAB; }
+    if (g_shp_area == SHP_AREA_DECOR) { for (unsigned k = 0; k < sizeof DECOR / sizeof DECOR[0]; k++) if ((DECOR[k] != 8 || progression_pumpkin_offered(t)) && (DECOR[k] != 12 || progression_tree_offered(t)) && !SHP_HIDDEN(DECOR[k])) out[n++] = DECOR[k]; }
+    else if (g_shp_area == SHP_AREA_CRITTERS) { if (shp_fry(t)) out[n++] = -1; for (unsigned k = 0; k < sizeof CRIT / sizeof CRIT[0]; k++) if (!SHP_HIDDEN(CRIT[k])) out[n++] = CRIT[k]; out[n++] = SHOP_ROW_BREED; out[n++] = SHOP_ROW_LAB; }
     else for (int bg = 0; bg < BG_N; bg++) out[n++] = SHP_ROW_BG + bg;
     return n;
 }
@@ -16147,6 +16171,9 @@ static const icon_t *bg_thumb(int bg) {
 static bool shp_bg_owned(const tank_t *t, int bg) { return bg == BG_OPEN || (t->sd_unlocks & SD_ITEM_BG(bg)); }
 static void shop_bg_row(ctx_t *c, const tank_t *t, int bg, int top) {   /* a background's row: its picture, its name, IN USE / OWNED / its price, the button */
     const bool owned = shp_bg_owned(t, bg), now = t->bg_now == bg, can = t->sd_balance >= SD_PRICE_BG;
+#ifdef PT_CAGE
+    if (cage_on()) cage_bg_icon(c->fb, c->stride, c->ox, c->oy, c->w, c->h, 32, top, 1, bg, true); else
+#endif
     blit_icon(c, 32, top, bg_thumb(bg), 255);
     draw_text(c, 76, top + 2, 2, 0xffffff, bg_name(bg));
     if (now) draw_text(c, 76, top + 20, 2, MSP_TEAL, "IN USE");
@@ -16181,6 +16208,14 @@ static void shop_foot(ctx_t *c) {
                          : b == SHF_BG ? &icon_shop_tab_bg : &icon_foot_close;   /* (the crab: our own shop sprite, Strato 11-04 - it fills
                                                                                   *  the square like the 36 px glyphs; the snail read small) */
         const int lift = b == SHF_CRIT ? 5 : 0;                  /* (the crab's sprite stands on rows 11..31 of 32: centered by its body) */
+#ifdef PT_CAGE
+        if (cage_on() && b >= SHF_DECOR && b <= SHF_BG) {      /* pocket-cage: a ladder, a cuttlebone, a wall */
+            const int ix = x + (MSP_FOOT_SQ - 32) / 2, iy = y + (MSP_FOOT_SQ - 32) / 2;
+            if (b == SHF_BG) cage_bg_icon(c->fb, c->stride, c->ox, c->oy, c->w, c->h, ix, iy, 1, 0, true);
+            else cage_item_icon(c->fb, c->stride, c->ox, c->oy, c->w, c->h, ix, iy, 1, b == SHF_DECOR ? 2 : 1, true, NULL);
+            continue;
+        }
+#endif
         blit_icon(c, x + (MSP_FOOT_SQ - ic->w) / 2, y + (MSP_FOOT_SQ - ic->h) / 2 - lift, ic, 255);
     }
 }
@@ -16567,10 +16602,13 @@ void render_shop(const tank_t *t, uint16_t *fb, int stride) {
         if (i == SHOP_ROW_LAB) { shop_lab_row(&c, t, top); continue; }
         if (i >= SHP_ROW_BG) { shop_bg_row(&c, t, i - SHP_ROW_BG, top); continue; }
         if (i < 0) { shop_fry_row(&c, t, fb, stride, top); continue; }
-        const sd_item_t *it = &SD_ITEMS[i];
+        const sd_item_t *it = SHP_IT(i);
         bool owned = (t->sd_unlocks & it->bit) != 0, can = t->sd_balance >= it->price, shelved = owned && (t->sd_shelved & it->bit);
         const bool full = (it->bit & SD_CRIT_BITS) && !tank_crit_room(t);    /* CRIT_CAP critters in the water (0.4.2): no buy, no PUT BACK */
         can = can && !full;
+#ifdef PT_CAGE
+        if (cage_on()) cage_item_icon(c.fb, c.stride, c.ox, c.oy, c.w, c.h, 32, top, 1, i, owned, t); else
+#endif
         if (shelved) shelf_slot(&c, 32, top, t, i, 1);                                                             /* the shelf (0.3.9): the piece as it is, in its little tank */
         else if (owned) blit_icon(&c, 32, top, shop_icon(i), 255); else blit_icon_locked(&c, 32, top, shop_icon(i));   /* (the rows are where the bowl is wide: their own column) */
         draw_text(&c, 76, top + 2, 2, 0xffffff, it->name);
@@ -16617,6 +16655,9 @@ void render_shop(const tank_t *t, uint16_t *fb, int stride) {
         const char *w1, *w2; bg_words(bg, &w1, &w2);
         rect_fill(&c, X, Y, W, H, 0x04141a);
         rect_edge(&c, X, Y, W, H, MSP_TEAL); rect_edge(&c, X + 1, Y + 1, W - 2, H - 2, 0x1c2f36);
+#ifdef PT_CAGE
+        if (cage_on()) cage_bg_icon(c.fb, c.stride, c.ox, c.oy, c.w, c.h, X + (W - 64) / 2, Y + 14, 2, bg, true); else
+#endif
         blit_icon_scaled(&c, X + (W - 64) / 2, Y + 14, bg_thumb(bg), 2, true);
         draw_text(&c, X + (W - text_w(bg_name(bg), 3)) / 2, Y + 88, 3, 0xffffff, bg_name(bg));
         draw_text(&c, X + (W - text_w(w1, 2)) / 2, Y + 118, 2, MSP_TEAL, w1);
@@ -16636,13 +16677,16 @@ void render_shop(const tank_t *t, uint16_t *fb, int stride) {
         }
         return;
     }
-    const sd_item_t *it = &SD_ITEMS[g_shp_modal];
+    const sd_item_t *it = SHP_IT(g_shp_modal);
     const int Y = SHP_MODAL_Y, H = SHP_MODAL_H;
     bool owned = (t->sd_unlocks & it->bit) != 0, can = t->sd_balance >= it->price;
     const bool crit = (it->bit & SD_CRIT_BITS) != 0, full = crit && !tank_crit_room(t);
     rect_fill(&c, X, Y, W, H, 0x04141a);
     rect_edge(&c, X, Y, W, H, MSP_TEAL); rect_edge(&c, X + 1, Y + 1, W - 2, H - 2, 0x1c2f36);
     const int nst = progression_stages(g_shp_modal), st = progression_stage(t, g_shp_modal);
+#ifdef PT_CAGE
+    if (cage_on()) cage_item_icon(c.fb, c.stride, c.ox, c.oy, c.w, c.h, X + (W - 64) / 2, Y + 14, 2, g_shp_modal, true, t); else
+#endif
     blit_icon_scaled(&c, X + (W - 64) / 2, Y + 14, shop_icon_at(t, g_shp_modal, g_shp_up && shp_upgradable(t, g_shp_modal) ? st + 1 : 0), 2, true);   /* (the upgrade's pop-up: the stage being bought) */
     if (nst > 1) {                                            /* A PIECE IN STAGES: its squares after its name, the two centred together */
         const int sqw = nst * 13 - 4, tw = text_w(it->name, 3), x0 = X + (W - tw - 12 - sqw) / 2;
@@ -16704,6 +16748,9 @@ void render_shop(const tank_t *t, uint16_t *fb, int stride) {
         const char *state = shelved ? "ON THE SHELF" : "IN THE TANK";
         draw_text(&c, X + (W - text_w(state, 2)) / 2, Y + 164, 2, MSP_TEAL, state);
         if (shelf_line(t, g_shp_modal, sub, sizeof sub)) draw_text(&c, X + (W - text_w(sub, 2)) / 2, Y + 184, 2, MSP_QUIET, sub);
+#ifdef PT_CAGE
+        if (!(cage_on() && !shelved))                         /* (the cage: no MOVE - its pieces have their places) */
+#endif
         button(&c, SHP_TWO_X0, by, MSP_HOW_W, MSP_HOW_H, 0x1c2f36, MSP_TEAL, shelved ? "PLACE" : "MOVE", 2);
         if (!shelved) button(&c, SHP_TWO_X1, by, MSP_HOW_W, MSP_HOW_H, 0x1c2f36, MSP_TEAL, "SHELVE", 2);
         else if (g_shp_sell_armed) { snprintf(sub, sizeof sub, "+%d OK?", progression_sell_value_of(t, g_shp_modal));
@@ -16791,7 +16838,7 @@ static int shp_tap(const tank_t *t, float x, float y) {
         return t->sd_balance >= SD_PRICE_BG ? SHOP_TAP_BG_BUY + bg : SHOP_TAP_KEPT;
     }
     if (g_shp_modal >= 0) {
-        int item = g_shp_modal; const sd_item_t *it = &SD_ITEMS[item];
+        int item = g_shp_modal; const sd_item_t *it = SHP_IT(item);
         bool owned = (t->sd_unlocks & it->bit) != 0, can = t->sd_balance >= it->price;
         const int bx = SHP_MODAL_X + (SHP_MODAL_W - MSP_HOW_W) / 2, by = SHP_MODAL_Y + SHP_MODAL_H - 12 - MSP_HOW_H;
         bool row = y >= by - MSP_HOW_SLOP_UP && y < by + MSP_HOW_H + MSP_HOW_SLOP_DN;
@@ -16824,6 +16871,9 @@ static int shp_tap(const tank_t *t, float x, float y) {
                                                                    (or a mash): still armed (THE TOUCH RULE: no restart) */
             g_shp_sell_armed = false; g_shp_modal = -1;
             if (on_right) return (shelved ? SHOP_TAP_SELL : SHOP_TAP_SHELVE) + item;
+#ifdef PT_CAGE
+            if (on_left && !shelved && cage_on()) return SHOP_TAP_KEPT;   /* pocket-cage: a piece has its own place in the cage - no MOVE */
+#endif
             if (on_left)  return (shelved ? SHOP_TAP_PLACE : SHOP_TAP_MOVE) + item;
             return SHOP_TAP_KEPT;
         }

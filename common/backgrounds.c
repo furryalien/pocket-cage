@@ -16,6 +16,7 @@
  */
 #include "backgrounds.h"
 #include "tank.h"
+#include "cage.h"
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
@@ -43,7 +44,11 @@ static const uint8_t BG_LAYERS[BG_N] = { 0, 5, 3, 0, 1, 5, 5, 2, 4, 4, 3 };
 #else
 static const uint8_t BG_LAYERS[BG_N] = { 0, 5, 2, 0, 1, 5, 5, 2, 4, 4, 3 };
 #endif
-const char *bg_name(int bg) { return (unsigned)bg < BG_N ? BG_NAME[bg] : BG_NAME[0]; }
+const char *bg_name(int bg) {
+#ifdef PT_CAGE
+    if (cage_on()) return cage_bg_name(bg);          /* pocket-cage: the wall's colours */
+#endif
+    return (unsigned)bg < BG_N ? BG_NAME[bg] : BG_NAME[0]; }
 static const char *const BG_WORDS[BG_N][2] = {     /* (approved by Strato 11-05) */
     { "THE TANK AS IT STARTED,", "CLEAR OPEN WATER" },
     { "OLD STONE COLUMNS,", "A TEMPLE LONG UNDER WATER" },
@@ -57,7 +62,11 @@ static const char *const BG_WORDS[BG_N][2] = {     /* (approved by Strato 11-05)
     { "HOT VENTS IN THE DARK,", "GLOWING CHIMNEYS" },
     { "TANGLED ROOTS REACHING", "DOWN INTO MURKY WATER" },
 };
-void bg_words(int bg, const char **l1, const char **l2) { if ((unsigned)bg >= BG_N) bg = 0; *l1 = BG_WORDS[bg][0]; *l2 = BG_WORDS[bg][1]; }
+void bg_words(int bg, const char **l1, const char **l2) {
+#ifdef PT_CAGE
+    if (cage_on()) { cage_bg_words(bg, l1, l2); return; }
+#endif
+    if ((unsigned)bg >= BG_N) bg = 0; *l1 = BG_WORDS[bg][0]; *l2 = BG_WORDS[bg][1]; }
 int bg_layers(int bg) { return (unsigned)bg < BG_N ? BG_LAYERS[bg] : 0; }
 
 /* render.c's mix, to the bit (Open Water's water must come out exactly as it always has) */

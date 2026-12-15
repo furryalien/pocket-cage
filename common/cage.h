@@ -24,6 +24,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "tank.h"
+#include "progression.h"
 
 void cage_set_on(bool on);
 bool cage_on(void);
@@ -50,6 +51,40 @@ void  cage_draw_still(uint16_t *fb, int stride, int ox, int oy, int w, int h, fl
  * so a line's width is always the width of what is drawn. The text itself while the cage is off (the tank's tests) */
 const char *cage_words(const char *s);
 
+/* THE MILLET (the grass): the scissors' stroke across a spray (tank_touch_drag, before the drag's own bookkeeping); and
+ * spray m's x, top and length (tests) */
+void  cage_cut(tank_t *t, float x, float y);
+void  cage_millet_spot(const tank_t *t, int m, float *x, float *top, float *len);
+
+/* THE SHOP: the tank's catalogue said of a cage (SD_ITEMS's rows: the sword plant a fourth millet spray, the snail a
+ * cuttlebone, the castle a ladder, the coral a rope perch, the reef cluster a bath, the seahorse a hand perch, the volcano a
+ * rattle ball). cage_item: the row as the cage says it (SD_ITEMS's own with the cage off; NULL: not sold in the cage),
+ * cage_item_hidden: left out of the cage's shop. The backgrounds are the wall's colours. The pictures: a 32 px box at
+ * (x, y) times sc, into fb as cage_draw_still's */
+const sd_item_t *cage_item(int i);
+bool  cage_item_hidden(int i);
+const char *cage_bg_name(int bg);
+void  cage_bg_words(int bg, const char **l1, const char **l2);
+void  cage_item_icon(uint16_t *fb, int stride, int ox, int oy, int w, int h, int x, int y, int sc, int item, bool lit, const tank_t *t);
+bool  cage_bird_bathing(int i);              /* (tests) bird i is in the bath */
+bool  cage_ball_rolling(void);              /* (tests) the ball is rolling */
+bool  cage_bird_on_finger(int i);            /* (tests) bird i stands on the keeper's finger (hand-taming) */
+bool  cage_bird_in_nest(int i);              /* (tests) bird i is in the nest box or on its roof */
+int   cage_nest_eggs(void);                  /* (tests) eggs on the straw */
+/* THE SPECIES: a bird's body gene is its family, its fins gene its kind; the two make one of nine species (inherited
+ * as the genes are). The names, while the cage is on (NULL: off, the tank's); a species' name for a shape and fins */
+const char *const *cage_shape_names(void);
+const char *const *cage_fins_names(void);
+const char *cage_species_name(int shape, int fins);
+/* THE NEST BOX: where the courting pair dances (tank.c's court_site, in a cage): its middle and reach */
+void  cage_nest_site(float *cx, float *cy, float *r);
+void  cage_bg_icon(uint16_t *fb, int stride, int ox, int oy, int w, int h, int x, int y, int sc, int bg, bool lit);
+
+/* THE SOUNDS: the next cue the cage asks for (sounds.h's SND_*: a song now and then, wings on take-off, the bell, the
+ * bath) and its pitch (256 = as recorded), or -1: none left. The platform plays them; a cage nobody listens to keeps
+ * the last few */
+int   cage_take_sound(int *pitch_q8);
+
 /* THE AUTO-KEEPER's cage (autokeep.c, the touch apps): the cup filled when nearly empty (not with AUTO FEED off), the
  * dish too, the floor cleaned once AK_CAGE_DIRTY droppings lie there. The keeper's own work it is not: no feeding, no
  * pay. Returns what it did: 1 the seed, 2 the water, 4 the floor */
@@ -58,12 +93,18 @@ const char *cage_words(const char *s);
 int   cage_autokeep(struct tank *t);
 /* THE COVER: a cloth over the cage while the light is out, drawn down and lifted over COVER_S */
 float cage_cover(void);                      /* 0 off .. 1 down */
+void  cage_cover_spot(float *x, float *y);
+void  cage_cover_toggle(tank_t *t);         /* the cover down or up, as its tap (a menu's COVER) */   /* the folded cover by day: tap it to cover the cage; tap the cover to lift it */
 
 /* the chores' state, kept beside the save (the sim: cage.dat). get fills buf (cage_state_size bytes); set takes it
  * back (false: not a cage state - left as it was) */
 int   cage_state_size(void);
 void  cage_state_get(void *buf);
 bool  cage_state_set(const void *buf, int n);
+/* THE SWING's place (the setup's HANG THE SWING page): its hook to x (kept within its reach of the dome), saved in the state;
+ * its box, the wire's top on the dome to below its bar */
+void  cage_set_swing_x(float x);
+void  cage_swing_box(float *x0, float *y0, float *x1, float *y1);
 
 /* (the self-test) bird i: perched (not in flight), and where its feet are */
 bool cage_bird_perched(int i);

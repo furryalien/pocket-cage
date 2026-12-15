@@ -4496,7 +4496,7 @@ static void on_tank_event(int ev, int fish, void *ud) {
     case TEV_EAT:         snd(SND_EAT, stage_pitch(fish)); break;
     case TEV_SPOOK:       snd(SND_SPOOK, AUDIO_PITCH_ONE); break;
     case TEV_INVESTIGATE: snd(SND_INVESTIGATE, stage_pitch(fish)); break;
-    case TEV_BUBBLES:     snd(SND_BUBBLES, AUDIO_PITCH_ONE); break;
+    case TEV_BUBBLES:     if (!cage_on()) snd(SND_BUBBLES, AUDIO_PITCH_ONE); break;   /* (the cage: its water splashes itself, cage.c) */
     case TEV_WELCOME:     snd(SND_WELCOME, AUDIO_PITCH_ONE); break;
     case TEV_WHEEL_TICK:  snd(SND_WHEEL_TICK, AUDIO_PITCH_ONE); break;
     case TEV_CONFIRM:     snd(SND_CONFIRM, AUDIO_PITCH_ONE); break;
@@ -4527,7 +4527,8 @@ static void sound_frame(uint32_t now, float dt) {
     notice_tick(&tank, dt, setup_holds_notices(&tank) || confirm_view || milestones_view || settings_view || shop_view || battery_view || adv_up());
     int cue = notice_take_cue();
     if (cue >= 0) snd(cue, AUDIO_PITCH_ONE);
-    bool loop = setup_active() && !setup_is_birth() && setup_page() == SETUP_PG_BUBBLES;
+    {   int pq8; while ((cue = cage_take_sound(&pq8)) >= 0) snd(cue, pq8); }   /* pocket-cage: songs, wings, the bell, the bath */
+    bool loop = setup_active() && !setup_is_birth() && setup_page() == SETUP_PG_BUBBLES && !cage_on();   /* (the cage's page hangs the swing: no bubbling) */
     if (loop != s_loop_on && s_adev) {
         SDL_LockAudioStream(s_adev);
         if (loop) audio_play(SND_BUBBLES_LOOP, AUDIO_PITCH_ONE, now); else audio_stop(SND_BUBBLES_LOOP);
@@ -26899,6 +26900,9 @@ int main(int argc, char **argv) {
     SDL_SetTextureScaleMode(s_tex, SDL_SCALEMODE_NEAREST);   /* pixels stay crisp */
 #endif
     SDL_SetRenderDrawColor(s_ren, 0, 0, 0, 255);
+#if defined(PT_TOUCH_UI) && SDL_MAJOR_VERSION >= 3   /* (not apktank/legacy's SDL2) */
+    printf("renderer %s, texture %dx%d\n", SDL_GetRendererName(s_ren), TANK_W, TANK_H);   /* (apktank) what draws, in logcat */
+#endif
     cage_set_on(!getenv("PT_CAGE_OFF"));          /* pocket-cage: the window shows the cage (PT_CAGE_OFF=1: the tank, as upstream) */
     if (cage_on()) sim_cage_load();
     if (fullscreen) {                            /* the biggest whole-pixel zoom the desktop fits (an explicit --zoom only ever shrinks it) */

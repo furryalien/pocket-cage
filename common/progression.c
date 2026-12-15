@@ -1,4 +1,5 @@
 #include "progression.h"
+#include "cage.h"
 #include "sdgift.h"
 #include "backgrounds.h"
 #include "setup.h"
@@ -884,6 +885,9 @@ int progression_stage_price(int item, int stage) {
 int progression_next_price(const tank_t *t, int item) { return progression_stage_price(item, progression_stage(t, item) + 1); }
 const char *progression_stage_words(int item, int stage, int line) {
     if (item < 0 || item >= SD_ITEM_COUNT) return "";
+#ifdef PT_CAGE
+    if (cage_on() && cage_item(item)) return line ? cage_item(item)->words2 : cage_item(item)->words;   /* pocket-cage: one piece, one say */
+#endif
     const sd_staged_t *g = staged(item);
     if (!g || stage < 1 || stage > g->n) return line ? SD_ITEMS[item].words2 : SD_ITEMS[item].words;
     return g->words[stage - 1][line ? 1 : 0];

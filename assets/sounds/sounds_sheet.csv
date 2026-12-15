@@ -21,3 +21,8 @@ stage_up,fry -> juv -> adult -> elder,,"Level-up growth chime: a rising four-not
 low_battery,gauge crosses 15% once,once per discharge,"Subtle two-note descending warning boop, slightly hollow, like a small device politely asking to be charged. About 400 ms, not alarming, no bass."
 error,"save failed, reset prompt",,"Short flat error bonk: a single dull low-mid retro buzz followed by a quick double blip. About 300 ms, dry, nothing below 600 Hz."
 crab_find,the crab digs up a sand dollar (TEV_CRAB_FIND),"Strato's pick 2026-10-25: working-assets/sounds/achievement-money_edit.wav",
+,,,
+song,"pocket-cage: a bird sings, now and then by day (cage.c; more often from a content bird)","three variants - a canary's roll, a budgie's warble, a lovebird's chatter; pitch by species. Made by tools/make_birdsong.py",
+flap,pocket-cage: a bird takes off (not a hop),"soft, cooldown 350 ms. tools/make_birdsong.py",
+bell,"pocket-cage: a bird at the bell rings it; the rattle ball, shoved, rings higher","tools/make_birdsong.py",
+splash,pocket-cage: a bird lands in the bath,"tools/make_birdsong.py",

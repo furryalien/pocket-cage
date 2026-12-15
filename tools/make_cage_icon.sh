@@ -1,0 +1,16 @@
+#!/bin/sh
+# make_cage_icon.sh - the Android launcher icon (apktank/android/app/src/main/res/mipmap-*/ic_launcher.png):
+# the cage selftest's "icon" picture (a budgie on its perch before the bars), cropped square and scaled.
+# Needs ImageMagick and a built sim/cagesim-tall (make CAGE=1 TALL=1 in sim/).
+#   sh tools/make_cage_icon.sh
+set -e
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+CAGE_SHOT="$TMP/s" "$ROOT/sim/cagesim-tall" --selftest-cage > /dev/null
+RES="$ROOT/apktank/android/app/src/main/res"
+convert "$TMP/s_icon.ppm" -crop 192x192+93+268 +repage "$TMP/icon.png"
+for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+    convert "$TMP/icon.png" -filter Box -resize "${d#*:}x${d#*:}" -strip "$RES/mipmap-${d%%:*}/ic_launcher.png"
+done
+echo "wrote $RES/mipmap-*/ic_launcher.png"

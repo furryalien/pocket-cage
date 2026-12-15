@@ -22,8 +22,11 @@ pocket-tank without the two touching each other:
 `make CAGE=1` defines `PT_CAGE`, the switch the cage's code is built behind;
 without it the tank builds as it always has, and its self-tests still run.
 
-**Phase 1 (in progress): the cage.** Birds on perches in a tall brass cage,
-the seed cup, the water dish and droppings to clean:
+**Phases 1 and 2: the cage.** Birds on perches in a tall brass cage (nine
+species: canaries, budgies, lovebirds, cockatiels and more, bred from their
+parents in a nest box), the seed cup, the water dish, droppings to clean,
+millet to trim, a cover for the night, a shop of toys and a bath, birdsong,
+and a trusting bird that steps onto your finger:
 
 ```bash
 cd sim
@@ -32,7 +35,10 @@ make CAGE=1 W3TANK=1 && ./cagesim-w3tank --fullscreen   # the W3-810: turned to 
 ```
 
 Tap the seed cup or the water dish to fill it, stroke along the floor to clean
-it, F drops seed, L hands the birds to the model. At night a cover comes down over the cage.
+it, hold a finger still in the cage for a bird to step up, F drops seed, L hands
+the birds to the model. At night a cover comes down over the cage; tap the
+rolled cloth on the dome to draw it yourself, tap the cover to lift it.
+On Android, `apktank` builds the cage in portrait ([apktank/README.md](apktank/README.md)).
 On the W3-810, `w3tank/install-cage.sh` installs it with a menu entry
 ([w3tank/README.md](w3tank/README.md)).
 

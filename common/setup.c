@@ -1,6 +1,7 @@
 /* setup.c — first-run setup flow (see setup.h). */
 #include "collection.h"
 #include "setup.h"
+#include "cage.h"
 #include "sdgift.h"
 #include "tank_events.h"
 #include "render.h"
@@ -11,6 +12,8 @@
 #include <string.h>
 #include <math.h>
 #include <stdio.h>
+
+static void bubbles_to(tank_t *t, float x);   /* (below: the bubbles' page, or the cage's swing) */
 #ifdef TANK_P4
 #define ZM_S 2
 #define ZM_OX ((TANK_W - PAGE_W * ZM_S) / 2)
@@ -1248,13 +1251,13 @@ static void setup_touch_in(tank_t *t, float x, float y, bool down) {
         else s_wh = 0;
         s_st_press = page_is_stretch() && h == SETUP_HIT_STAGE; s_st_axis = 0;
         if (s_page == SETUP_PG_BUBBLES && !h && y - PAGE_Y > SETUP_TOP_BTN_Y + SETUP_BTN_H + 8) {
-            tank_set_bubble_x(t, x); s_spun = true;         /* the column comes to the finger */
+            bubbles_to(t, x); s_spun = true;                /* the column comes to the finger */
         }
         if (s_page == SETUP_PG_PLACE && !h && y - PAGE_Y > place_y()) {
             tank_decor_set(t, s_item, x, tank_decor_z(t, s_item)); s_spun = true; s_moved = true;   /* the piece comes to the finger */
         }
     } else if (down && s_page == SETUP_PG_BUBBLES && s_spun) {
-        tank_set_bubble_x(t, x);                            /* ... and follows it */
+        bubbles_to(t, x);                                   /* ... and follows it */
     } else if (down && s_page == SETUP_PG_PLACE && s_spun) {
         tank_decor_set(t, s_item, x, tank_decor_z(t, s_item)); s_moved = true;
     } else if (down && page_is_stretch()) {             /* (0.4.3) a drag that began on the stage: the body, or a fin */
@@ -1350,6 +1353,9 @@ static void nature_mark(uint16_t *fb, int stride, int tx, int by, int p, uint32_
     nat_head(fb, stride, tx, y0, p != 0, rgb, false);
 }
 /* a chevron of 4x4 blocks, `up` pointing up, apex at (cx, y) */
+/* the bubbles' page moves the bubble column; in the cage (pocket-cage) it hangs the swing */
+static void bubbles_to(tank_t *t, float x) { if (cage_on()) cage_set_swing_x(x); else tank_set_bubble_x(t, x); }
+
 static void chevron(uint16_t *fb, int stride, int cx, int y, bool up, uint32_t rgb) {
     for (int i = 0; i < 5; i++) {
         int yy = up ? y + i * 4 : y - i * 4;
@@ -1981,12 +1987,22 @@ static void render_setup_in(const tank_t *t, uint16_t *fb, int stride, double cl
         dots(fb, stride, SETUP_Y + SETUP_H - 8);
     } else if (s_page == SETUP_PG_BUBBLES) {
         /* the live tank with a stripe down the column: drag it anywhere */
+        if (cage_on()) {   /* pocket-cage: HANG THE SWING - a stripe over the swing, its wire to below its bar, under the words */
+            float x0, y0, x1, y1; cage_swing_box(&x0, &y0, &x1, &y1);
+            const int sx0 = (int)x0 - PAGE_X - 4, sy0 = (int)y0 - PAGE_Y, sy1 = (int)y1 - PAGE_Y + 30;
+            render_rect_blend(fb, stride, sx0, sy0, (int)(x1 - x0) + 8, sy1 - sy0, C_EDGE, 46);
+            chevron(fb, stride, (int)((x0 + x1) / 2) - PAGE_X, sy1 - 16, true, C_EDGE);
+            text_c(fb, stride, CX, SETUP_Y + 7, 2, C_CAPT, "HANG THE SWING");
+            nav(fb, stride, true, "NEXT", false);
+            text_c(fb, stride, CX, 296, 2, C_CAPT, "DRAG IT LEFT OR RIGHT");
+        } else {
         text_c(fb, stride, CX, SETUP_Y + 7, 2, C_CAPT, "PLACE THE BUBBLES");
         nav(fb, stride, true, "NEXT", false);
         int bx = (int)t->bubble_x - PAGE_X;
         render_rect_blend(fb, stride, bx - 22, SETUP_TOP_BTN_Y + SETUP_BTN_H + 10, 44, FLOOR - (SETUP_TOP_BTN_Y + SETUP_BTN_H + 10), C_EDGE, 46);
         chevron(fb, stride, bx, FLOOR - 34, true, C_EDGE);
         text_c(fb, stride, CX, 296, 2, C_CAPT, "DRAG THEM LEFT OR RIGHT");
+        }
         dots(fb, stride, PAGE_H - 14);
     } else if (s_page == SETUP_PG_PLACE) {
         /* the live tank with a stripe over the piece's footprint: drag it
@@ -2453,7 +2469,20 @@ static void render_setup_in(const tank_t *t, uint16_t *fb, int stride, double cl
             "TWO TAPS FLIP THE LIGHT",
             "THEY CHOOSE. YOU CARE.",
         };
+#ifdef PT_CAGE
+        static const char *const cage_ls[] = {            /* pocket-cage: the cage's chores */
+            "TAP THE CUP AND THE DISH",
+            "HOLD A FINGER AND THEY VISIT",
+            "TAP A BIRD TO CHECK ON IT",
+            "SWEEP THE FLOOR CLEAN",
+            "SCISSORS TRIM THE MILLET",
+            "TAP THE CLOTH FOR THE NIGHT",
+            "THEY CHOOSE. YOU CARE.",
+        };
+        lines_c(fb, stride, SETUP_Y + 66, 24, C_CAPT, cage_on() ? cage_ls : ls, 7);
+#else
         lines_c(fb, stride, SETUP_Y + 66, 24, C_CAPT, ls, 7);
+#endif
         nav(fb, stride, false, "BEGIN", true);
         dots(fb, stride, SETUP_Y + SETUP_H - 8);
     }

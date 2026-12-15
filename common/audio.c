@@ -30,6 +30,11 @@ static const policy_t POLICY[SND_COUNT] = {
     [SND_WAKE]        = { 3, 1000 },
     [SND_LOW_BATTERY] = { 3, 5000 },
     [SND_ERROR]       = { 3, 1000 },
+    /* pocket-cage's own (cage.c's queue): a song now and then, wings, the bell, the bath */
+    [SND_SONG]        = { 2, 2500 },
+    [SND_FLAP]        = { 2, 350 },
+    [SND_BELL]        = { 2, 1200 },
+    [SND_SPLASH]      = { 2, 2000 },
 };
 
 #define FADE_SAMPLES    (SND_RATE * 5 / 1000)     /* 5 ms */

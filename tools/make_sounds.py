@@ -69,6 +69,9 @@ CUES = [
     ("sleep", 0), ("wake", 0), ("low_battery", 0), ("error", 0),
     ("crab_find", 0), ("crab_coin", 0),
     ("plop", 0),        # a fish dropped in from the top: THE FISH LAB's fry (0.4.3; Strato's drop-in-water-7-edit, the home tank's plop)
+    # pocket-cage's own (tools/make_birdsong.py makes them): a bird singing, wings on take-off, the bell (and the ball's
+    # rattle), the bath. Appended: every id before them is as it was
+    ("song", 0), ("flap", 0), ("bell", 0), ("splash", 0),
 ]
 CUE_IDS = [c for c, _ in CUES]
 LOOPS = {c for c, l in CUES if l}

@@ -155,6 +155,13 @@ static inline bool ptc_RenderTexture(SDL_Renderer *r, SDL_Texture *t, const SDL_
     if (src) { s.x = (int)src->x; s.y = (int)src->y; s.w = (int)src->w; s.h = (int)src->h; }
     return SDL_RenderCopyF(r, t, src ? &s : NULL, dst) == 0;
 }
+static inline bool ptc_RenderTextureRotated(SDL_Renderer *r, SDL_Texture *t, const SDL_FRect *src, const SDL_FRect *dst,
+                                            double angle, const SDL_FPoint *center, SDL_RendererFlip flip)
+{
+    SDL_Rect s;
+    if (src) { s.x = (int)src->x; s.y = (int)src->y; s.w = (int)src->w; s.h = (int)src->h; }
+    return SDL_RenderCopyExF(r, t, src ? &s : NULL, dst, angle, center, flip) == 0;
+}
 static inline bool ptc_RenderFillRect(SDL_Renderer *r, const SDL_FRect *rc) { return SDL_RenderFillRectF(r, rc) == 0; }
 static inline bool ptc_RenderRect(SDL_Renderer *r, const SDL_FRect *rc)     { return SDL_RenderDrawRectF(r, rc) == 0; }
 static inline bool ptc_RenderCoordinatesFromWindow(SDL_Renderer *r, float wx, float wy, float *x, float *y)
@@ -165,6 +172,9 @@ static inline bool ptc_RenderCoordinatesFromWindow(SDL_Renderer *r, float wx, fl
 static inline bool ptc_SetRenderLogicalPresentation(SDL_Renderer *r, int w, int h, int mode)
 {
     (void)mode;                                          /* SDL2's logical size letterboxes */
+#ifdef PTC_LOGICAL_OVERSCAN                              /* or fills the window, the overhang cropped (no bars) */
+    SDL_SetHint(SDL_HINT_RENDER_LOGICAL_SIZE_MODE, "overscan");
+#endif
     return SDL_RenderSetLogicalSize(r, w, h) == 0;
 }
 static inline float ptc_GetWindowPixelDensity(SDL_Window *w)
@@ -279,6 +289,7 @@ typedef Uint32 SDL_InitFlags;
 #define SDL_GetWindowPixelDensity    ptc_GetWindowPixelDensity
 #define SDL_GetCurrentRenderOutputSize ptc_GetCurrentRenderOutputSize
 #define SDL_RenderTexture            ptc_RenderTexture
+#define SDL_RenderTextureRotated     ptc_RenderTextureRotated
 #define SDL_RenderFillRect           ptc_RenderFillRect
 #define SDL_RenderRect               ptc_RenderRect
 #define SDL_RenderCoordinatesFromWindow ptc_RenderCoordinatesFromWindow

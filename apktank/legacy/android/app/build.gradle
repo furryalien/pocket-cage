@@ -39,11 +39,15 @@ android {
         targetSdk 35
         versionCode ptVerCode
         versionName ptVer + '-legacy'
+        // pocket-cage: the tall cage, held upright; -PptTank=1 builds pocket-tank's wide tank, sideways
+        manifestPlaceholders = [ptOrientation: project.hasProperty('ptTank') ? 'sensorLandscape' : 'sensorPortrait']
         externalNativeBuild {
             cmake {
                 arguments '-DANDROID_PLATFORM=android-16', '-DANDROID_STL=c++_static',
-                        // 1344 x 720 fills a 1024 x 600 tablet's 1024 x 552 above its system bar (the Hisense Sero 7 LT); 720 tall, a multiple of 32
-                        "-DPT_TANK_W=${project.findProperty('ptTankW') ?: '1344'}"
+                        // the cage 410 x 720 (-PptCageH=); with -PptTank=1 the tank 1216 x 720 for a 1024 x 600 tablet, a multiple of 32
+                        "-DPT_CAGE=${project.hasProperty('ptTank') ? 'OFF' : 'ON'}",
+                        "-DPT_CAGE_H=${project.findProperty('ptCageH') ?: '720'}",
+                        "-DPT_TANK_W=${project.findProperty('ptTankW') ?: '1216'}"
                 // the API 16 - 20 devices are 32-bit ARM; -PptAbis=armeabi-v7a,x86 for an old emulator
                 abiFilters(*((project.findProperty('ptAbis') ?: 'armeabi-v7a').split(',')))
             }

@@ -106,6 +106,9 @@ bool  cage_state_set(const void *buf, int n);
 void  cage_set_swing_x(float x);
 void  cage_swing_box(float *x0, float *y0, float *x1, float *y1);
 
+/* a bird alone at (x, y) (its feet), size s, outlined, no perch, facing +1 right / -1 left; pose 0 sitting, 1 flying wings
+ * up, 2 wings down, 3 asleep, 4 pecking (the pictures' sprites: tools/gen_cage_art.py) */
+void cage_draw_sprite(uint16_t *fb, int stride, int w, int h, float x, float y, float s, const fish_t *f, int face, int pose);
 /* (the self-test) bird i: perched (not in flight), and where its feet are */
 bool cage_bird_perched(int i);
 void cage_bird_feet(int i, float *x, float *y);

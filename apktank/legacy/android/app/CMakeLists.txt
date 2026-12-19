@@ -55,14 +55,26 @@ set_source_files_properties("${PT_SIM}/main.c" PROPERTIES COMPILE_DEFINITIONS "m
 target_include_directories(main BEFORE PRIVATE "${PT_COMPAT}")   # <SDL3/SDL.h>: SDL3 on SDL2
 target_include_directories(main PRIVATE "${PT_SIM}" "${PT_ROOT}/common" "${PT_ROOT}/common/llm")
 # The tablet's world: the Tab5's 720-tall home tank, as wide as the screen's shape
-# (1344 x 720 for a 1024 x 600 tablet: 1024 x 552 above Android 4.x's tablet system bar). Must be a multiple of 32.
-set(PT_TANK_W 1344 CACHE STRING "the tank's width in pixels (TANK_H is 720)")
+# (1216 x 720 for a 1024 x 600 tablet: the game covers Android 4.x's tablet system bar). Must be a multiple of 32.
+set(PT_TANK_W 1216 CACHE STRING "the tank's width in pixels (TANK_H is 720)")
 math(EXPR _pt_w_rem "${PT_TANK_W} % 32")
 if(NOT _pt_w_rem EQUAL 0)
     message(FATAL_ERROR "PT_TANK_W (${PT_TANK_W}) must be a multiple of 32")
 endif()
+# pocket-cage (the default): THE TALL CAGE, 410 wide, the activity held upright (build.gradle), one height:
+# 720 covers 97% of a 600 x 1024 tablet stood up (the Sero 7 LT, the game over its system bar), drawn
+# letterboxed (8 px down each side) so the cage's top and bottom bars are never cropped.
+# -DPT_CAGE=OFF (gradle -PptTank=1): pocket-tank's wide home tank, as upstream.
+option(PT_CAGE "pocket-cage: the tall bird cage" ON)
+set(PT_CAGE_H 720 CACHE STRING "the cage's height in pixels (410 wide)")
+if(PT_CAGE)
+    set(_pt_world TANK_WATCH TANK_H=${PT_CAGE_H} PT_CAGE)
+else()
+    set(_pt_world TANK_P4 TANK_TAB5 TANK_W=${PT_TANK_W} PTC_LOGICAL_OVERSCAN)
+endif()
 target_compile_definitions(main PRIVATE
-    TANK_P4 TANK_TAB5 TANK_W=${PT_TANK_W}
+    ${_pt_world}
+    PT_MENU_QUIT              # Back and Home are under the game (PocketTankActivity): Menu > Quit
     PT_SIM_SWITCHES
     SOUNDS_BIN="../assets/sounds/sounds.bin"
     PT_VERSION="${PT_GIT}")

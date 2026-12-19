@@ -3,6 +3,48 @@
 #define POCKET_CAGE_ICONS_H
 #include "icons.h"
 
+extern const icon_t cage_icon_foot_my_tanks;
+extern const icon_t cage_icon_foot_sand_dollar;
+extern const icon_t cage_icon_ms_first_dart;
+extern const icon_t cage_icon_ms_first_feeding;
+extern const icon_t cage_icon_ms_first_follow;
+extern const icon_t cage_icon_ms_first_glass_cleaning;
+extern const icon_t cage_icon_ms_first_hold_approach;
+extern const icon_t cage_icon_ms_first_meal;
+extern const icon_t cage_icon_ms_first_play_session;
+extern const icon_t cage_icon_ms_first_quiet_night;
+extern const icon_t cage_icon_ms_first_reef;
+extern const icon_t cage_icon_ms_first_sale;
+extern const icon_t cage_icon_ms_first_seagrass;
 extern const icon_t cage_icon_ms_first_splash;
+extern const icon_t cage_icon_ms_first_trimming;
+extern const icon_t cage_icon_ms_sand_dollar;
+extern const icon_t cage_icon_ms_seahorse_fed;
+extern const icon_t cage_icon_ms_tank_changed_someone;
+extern const icon_t cage_icon_settings_link;
+extern const icon_t cage_icon_shop_breed;
+extern const icon_t cage_icon_shop_sand_dollar_16;
+extern const icon_t cage_icon_shop_sand_dollar_64;
+extern const icon_t cage_icon_snail_upright;
+extern const icon_t cage_icon_tool_breed;
+extern const icon_t cage_icon_tool_give;
+extern const icon_t cage_icon_vi_bold_16;
+extern const icon_t cage_icon_vi_bold_24;
+extern const icon_t cage_icon_vi_bold_32;
+extern const icon_t cage_icon_vi_cautious_16;
+extern const icon_t cage_icon_vi_cautious_24;
+extern const icon_t cage_icon_vi_cautious_32;
+extern const icon_t cage_icon_vi_curious_16;
+extern const icon_t cage_icon_vi_curious_24;
+extern const icon_t cage_icon_vi_curious_32;
+extern const icon_t cage_icon_vi_shy_16;
+extern const icon_t cage_icon_vi_shy_24;
+extern const icon_t cage_icon_vi_shy_32;
+extern const icon_t cage_icon_vi_social_16;
+extern const icon_t cage_icon_vi_social_24;
+extern const icon_t cage_icon_vi_social_32;
+extern const icon_t cage_icon_vi_solo_16;
+extern const icon_t cage_icon_vi_solo_24;
+extern const icon_t cage_icon_vi_solo_32;
 
 #endif

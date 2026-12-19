@@ -29,6 +29,7 @@
 #include "progression.h"
 #include "cage.h"
 #include "setup.h"
+#include "passport.h"
 #include "sounds.h"
 #include "backgrounds.h"
 
@@ -247,7 +248,24 @@ int selftest_cage(void) {
         CCHECK(strcmp(cage_words(form), "CONURE  BARS") == 0, "the species: \"%s\" said \"%s\", not CONURE  BARS", form, cage_words(form));
         CCHECK(strcmp(SHAPE_NAMES[SHAPE_SLENDER], "PARAKEET") == 0 && strcmp(FINS_NAMES[FINS_CLASSIC], "PLAIN") == 0, "the names: %s, %s", SHAPE_NAMES[SHAPE_SLENDER], FINS_NAMES[FINS_CLASSIC]);
         CCHECK(strcmp(cage_species_name(SHAPE_SLENDER, FINS_VEIL), "COCKATIEL") == 0, "slender + veil is %s", cage_species_name(SHAPE_SLENDER, FINS_VEIL));
+        /* THE PHRASES (2026-12-15): the sea said of a cage, the longest first, whole words, the case kept */
+        static const char *const PH[][2] = {
+            { "NOT ENOUGH SAND DOLLARS", "NOT ENOUGH FEATHERS" }, { "FOUND A SAND DOLLAR!", "FOUND A FEATHER!" },
+            { "DOWN IN THE GRASS.", "IN THE NEST BOX." }, { "RESTING ON THE SAND", "RESTING ON THE FLOOR" },
+            { "BEHIND THE REEF CLUSTER", "BEHIND THE BIRD BATH" }, { "HIDING IN THE CASTLE", "HIDING BY THE LADDER" },
+            { "THE TANKS DRIFTED", "THE CAGES MOVED APART" }, { "Sand dollars", "Feathers" }, { "sand dollars", "feathers" }, { "SANDY", "SANDY" },
+            { "THE SCHOOL IS FULL", "THE CAGE IS FULL" }, { "SOMETHING NEW: GILL PLUMES", "SOMETHING NEW: CHEEK PLUMES" },
+        };
+        for (unsigned k = 0; k < sizeof PH / sizeof *PH; k++)
+            CCHECK(strcmp(cage_words(PH[k][0]), PH[k][1]) == 0, "\"%s\" said \"%s\", not \"%s\"", PH[k][0], cage_words(PH[k][0]), PH[k][1]);
+        {   const char *const *el = progression_sd_earn_lines(); int n = 0;
+            for (; el[n]; n++) CCHECK(!strstr(el[n], "ALGAE") && !strstr(el[n], "SEAHORSE") && !strstr(el[n], "CRAB") && !strstr(el[n], "FISH"),
+                                      "the cage's HOW TO EARN says \"%s\"", el[n]);
+            CCHECK(n == 5, "the cage's HOW TO EARN has %d lines, not 5", n); }
+        {   char home[40]; passport_home_waters(0x1234567u, home, sizeof home);
+            CCHECK(!strstr(home, "REEF") && !strstr(home, "BAY") && !strstr(home, "SEA"), "a bird's home is %s", home); }
         cage_set_on(false);
+        CCHECK(strcmp(cage_words("NOT ENOUGH SAND DOLLARS"), "NOT ENOUGH SAND DOLLARS") == 0, "the cage off, the tank's money is %s", cage_words("NOT ENOUGH SAND DOLLARS"));
         CCHECK(strcmp(SHAPE_NAMES[SHAPE_SLENDER], "SLENDER") == 0, "the cage off, a slender body is called %s", SHAPE_NAMES[SHAPE_SLENDER]);
         cage_set_on(true);
         if (prefix) {
@@ -274,6 +292,25 @@ int selftest_cage(void) {
                 g.color = SB[3]; g.accent = SA[3]; g.fin = SF[3]; g.pattern = 1;
                 cage_draw_still(g_fb, TANK_W, 0, 0, TANK_W, TANK_H, TANK_W / 2.0f, TANK_H / 2.0f, 4.0f, &g, 0, 0); }
             shot(prefix, "icon");
+            /* THE SPRITES (tools/gen_cage_art.py cuts the pictures' birds from them): on magenta, a 64 px cell each - rows:
+               the budgie, the canary, the lovebird, the cockatiel; columns: the five poses facing right, then sitting facing
+               left; one shot a size (sprites_42 ... sprites_100: s 0.42 ... 1.0), the feet at (36, 44) in the cell */
+            static const int SPK[4] = { 3, 0, 6, 4 };
+            static const float SPS[4] = { 0.42f, 0.62f, 0.8f, 1.0f };
+            for (int z = 0; z < 4; z++) {
+                for (int i = 0; i < TANK_W * TANK_H; i++) g_fb[i] = 0xf81f;
+                for (int r = 0; r < 4; r++)
+                    for (int col = 0; col < 6; col++) {
+                        fish_t g; memset(&g, 0, sizeof g);
+                        const int k = SPK[r];
+                        g.shape = (uint8_t)(k / 3); g.fins = (uint8_t)(k % 3); g.stage = STAGE_ADULT; g.size = g.base_size = 1;
+                        g.color = SB[k]; g.accent = SA[k]; g.fin = SF[k]; g.pattern = (uint8_t)(k == 3);
+                        const int pose = col < 5 ? col : 0, face = col < 5 ? 1 : -1;
+                        cage_draw_sprite(g_fb, TANK_W, TANK_W, TANK_H, 64 * col + 36.0f, 64 * r + 44.0f, SPS[z], &g, face, pose);
+                    }
+                char tag[16]; snprintf(tag, sizeof tag, "sprites_%d", (int)lroundf(SPS[z] * 100));
+                shot(prefix, tag);
+            }
         }
         printf("selftest-cage: the species: nine, named (GLOSTER, CONURE, COCKATIEL ...)\n"); }
     {   /* THE SHOP: the cage's catalogue - its names, nothing hidden for sale, the toys drawn; the bath and the ball used */

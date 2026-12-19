@@ -1,5 +1,8 @@
 /* passport.c — a fish packed for the trip next door, and checked on arrival
  * (passport.h has the contract; docs/tank-link-0.4.md the why). */
+#ifdef PT_CAGE
+#include "cage.h"
+#endif
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -99,10 +102,24 @@ void passport_home_waters(uint32_t home_tank, char *out, int cap) {
         "ATOLL","TIDEPOOL","BASIN","BEACH","BLUFF","CAPE","CAVE","SHALLOWS","DEPTHS","DUNES","FALLS","FJORD","GARDEN","GROTTO","GULF","HAVEN","LAKE","MARSH","MEADOW","NOOK",
         "OASIS","PIER","COVES","RAPIDS","RIDGE","SANDS","SHORE","STRAIT","GROVE","TIDES","VALLEY","WATERS","WELLS","WHARF","BAYOU","CANAL","EDDY","GLEN","SPRINGS",
         "ISLAND","MOORINGS","LANDING","KELP","WAVES","COAST","SURF","ROCKS" };
+    /* pocket-cage: a bird's home is an aviary's, the same pick of an adjective and a place, said of land and sky */
+    static const char *const CA[64] = { "AMBER","AZURE","ROSY","PEARL","MISTY","SUNNY","QUIET","SILVER","GOLDEN","MOSSY","HAZEL","BRIGHT","BREEZY","LEAFY","CALM","HIGH",
+        "STARRY","LUNAR","MINTY","MAPLE","CEDAR","OPAL","JADE","RUBY","COBALT","INDIGO","VELVET","MERRY","LUCKY","HAPPY","SWIFT","GENTLE","HIDDEN","SLEEPY","DREAMY","COZY",
+        "CRISP","FROSTY","HONEY","LEMON","OLIVE","PLUM","WILLOW","APPLE","WARM","CLEAR","CHERRY","DUSKY","DAWN","NORTH","SOUTH","EAST","WEST","MOON","SUN","STAR","CLOUD",
+        "RAIN","SNOW","WIND","SPRING","SUMMER","AUTUMN","WINTER" };
+    static const char *const CP[64] = { "AVIARY","ROOST","LOFT","PERCH","NEST","HOLLOW","ORCHARD","HEDGE","THICKET","GROVE","WOODS","MEADOW","GARDEN","FIELD","GLEN","VALLEY",
+        "HILL","RIDGE","CLIFF","CANYON","FOREST","BOWER","ARBOR","COPSE","DELL","FARM","BARN","ATTIC","PORCH","WINDOW","TOWER","STEEPLE","EAVES","CHIMNEY","BELFRY","GABLE",
+        "TREETOPS","BRANCHES","BRAMBLES","HEATH","MOOR","PRAIRIE","PLAINS","STEPPE","SAVANNA","JUNGLE","CANOPY","SKY","CLOUDS","HEIGHTS","PEAKS","HIGHLANDS","UPLANDS",
+        "ORANGERY","GREENHOUSE","COTTAGE","LANE","PARK","SQUARE","COMMON","MILL","VINEYARD","TERRACE","SPINNEY" };
     if (cap <= 0) return;
-    if (!home_tank) { snprintf(out, (size_t)cap, "FAR WATERS"); return; }
+#ifdef PT_CAGE
+    const bool cage = cage_on();
+#else
+    const bool cage = false;
+#endif
+    if (!home_tank) { snprintf(out, (size_t)cap, cage ? "FAR AWAY" : "FAR WATERS"); return; }
     uint32_t h = home_tank * 0x9e3779b1u; h ^= h >> 15; h *= 0x85ebca77u; h ^= h >> 13;   /* (an ID's low bits alone would pair neighbors) */
-    snprintf(out, (size_t)cap, "%s %s", A[h & 63], P[(h >> 6) & 63]);
+    snprintf(out, (size_t)cap, "%s %s", cage ? CA[h & 63] : A[h & 63], cage ? CP[(h >> 6) & 63] : P[(h >> 6) & 63]);
 }
 
 void passport_from_fish(passport_t *p, const fish_t *f, uint32_t home_tank, float age_s) {

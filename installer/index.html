@@ -3,35 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f8f8f8">
-<title>Install Pocket Tank</title>
-<meta name="description" content="Install Pocket Tank on a Waveshare ESP32-S3-Touch-AMOLED-1.8 from your browser. Nothing to download.">
-<link rel="canonical" href="https://pocketank.com/install/">
-<link rel="icon" href="https://stratobuilds.com/wp-content/uploads/2025/06/strato-builds-favicon-64.png" sizes="64x64">
-<link rel="apple-touch-icon" href="https://stratobuilds.com/wp-content/uploads/2025/06/strato-builds-favicon-64.png">
-<!-- social sharing: the featured image (1280x720) and the card text -->
+<meta name="theme-color" content="#f7f1e4">
+<title>Pocket Cage</title>
+<meta name="description" content="Pocket Cage: a tiny AI keeps a bird cage alive, standing tall on your phone, tablet or Linux screen.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%A6%3C/text%3E%3C/svg%3E">
+<!-- social sharing: the card text -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="StratoBuilds">
-<meta property="og:url" content="https://pocketank.com/install/">
-<meta property="og:title" content="Install Pocket Tank from your browser">
-<meta property="og:description" content="A tiny AI runs a fish tank on an ESP32-S3 board. Plug it in, click Install, done. Nothing to download.">
-<meta property="og:image" content="https://stratobuilds.com/wp-content/uploads/2026/09/pt-installer.jpg">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="720">
-<meta property="og:image:alt" content="Pocket Tank running on the Waveshare ESP32-S3 AMOLED board">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Install Pocket Tank from your browser">
-<meta name="twitter:description" content="A tiny AI runs a fish tank on an ESP32-S3 board. Plug it in, click Install, done. Nothing to download.">
-<meta name="twitter:image" content="https://stratobuilds.com/wp-content/uploads/2026/09/pt-installer.jpg">
+<meta property="og:site_name" content="Pocket Cage">
+<meta property="og:title" content="Pocket Cage">
+<meta property="og:description" content="A tiny AI keeps a bird cage alive: nine species, perches, seed, a bath and a nest box, all decided by a 14M model on your own device.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Pocket Cage">
+<meta name="twitter:description" content="A tiny AI keeps a bird cage alive, standing tall on your phone, tablet or Linux screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-  /* the stratobuilds.com system: #f8f8f8 page, white / #222 / lavender cards at
-     10px, Inter Tight text, Roboto Mono uppercase pills, the red button */
+  /* the cage's colours: a warm paper page, white / walnut / sky cards at 10px,
+     Inter Tight text, Roboto Mono uppercase pills, the brass button */
   :root {
-    --page: #f8f8f8; --card: #ffffff; --dark: #222222; --ink: #0a0a0a; --text: #3f3f3f;
-    --muted: #666666; --lavender: #d7e0f2; --red: #ff0000; --pill: rgba(10, 10, 10, .06);
+    --page: #f7f1e4; --card: #ffffff; --dark: #3a2c22; --ink: #1a120c; --text: #3f3630;
+    --muted: #6e6258; --lavender: #dcebf2; --red: #b8862e; --pill: rgba(26, 18, 12, .07);
     --pill-dark: rgba(255, 255, 255, .2); --rule: #f0f0f0;
     --sans: "Inter Tight", Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, Helvetica, sans-serif;
     --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -45,7 +37,7 @@
   .card.dark { background: var(--dark); color: #fff; }
   .card.lavender { background: var(--lavender); }
   .card.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
-  .card.header img { display: block; width: 200px; max-width: 55%; height: auto; }
+  .card.header .name { font: 600 22px/1 var(--sans); color: var(--ink); letter-spacing: .01em; text-decoration: none; }
   h1, h2 { font-family: var(--sans); color: var(--ink); margin: 0 0 12px; }
   h1 { font-size: 48px; font-weight: 500; line-height: 1; letter-spacing: -.01em; }
   h2 { font-size: 32px; font-weight: 600; line-height: 1; letter-spacing: .01em; }
@@ -117,17 +109,27 @@
 <body>
 <main>
   <header class="card header">
-    <a href="https://stratobuilds.com/" aria-label="StratoBuilds"><img src="https://stratobuilds.com/wp-content/uploads/2025/06/strato-builds-logo-horizontal-400x89.png" alt="StratoBuilds" width="200" height="45"></a>
-    <span class="pill">Pocket Tank &middot; Installer</span>
+    <a class="name" href="https://github.com/furryalien/pocket-cage">&#x1F426; Pocket Cage</a>
+    <span class="pill">Get it</span>
   </header>
 
   <section class="card dark">
-    <h1>Install Pocket Tank</h1>
-    <p class="lede">A tiny fish tank where a small AI decides what the fish do, all on the board. Install it from this page. Update it the same way.</p>
+    <h1>Pocket Cage</h1>
+    <p class="lede">A tall bird cage where a small AI decides what each bird does: eat, drink, bathe, play, sit with a friend, roost for the night. It all runs on your own device. Nothing is sent anywhere.</p>
   </section>
 
   <section class="card">
-    <h2>Install</h2>
+    <h2>Get it</h2>
+    <ol>
+      <li><b>Android</b> (phones and tablets, Android 5 and up). Build the APK as <a href="https://github.com/furryalien/pocket-cage/tree/main/apktank">apktank/README</a> says, then install it with <code>adb install app-release.apk</code>. The cage fills the screen whatever its shape.</li>
+      <li><b>Linux.</b> <code>cd sim &amp;&amp; make CAGE=1 TALL=1 &amp;&amp; ./cagesim-tall</code> (needs SDL3). Add <code>--fullscreen</code> for a whole screen.</li>
+      <li><b>The W3-810 tablet.</b> <code>w3tank/install-cage.sh</code> adds it to the menu.</li>
+    </ol>
+    <p class="fine">There are no ready-made releases yet: build it from <a href="https://github.com/furryalien/pocket-cage">the source</a>.</p>
+  </section>
+
+  <section class="card" data-boards-ready hidden>
+    <h2>Install on a board</h2>
     <div data-pick hidden>
       <p><b>Pick your board.</b></p>
       <div class="boards" role="radiogroup" aria-label="Your board"></div>
@@ -136,30 +138,30 @@
       <li><b>Plug the board into your computer.</b> Use a USB-C cable that carries data. Some cables only charge.</li>
       <li><b>Click Install.</b> Pick <code>USB JTAG/serial debug unit</code> from the list. On Linux it may say <code>ttyACM0</code>.</li>
       <li><b>Wait a minute or two.</b> When it says <em>Installation complete</em>, click <em>Next</em>.</li>
-      <li><b>Connect it to Wi-Fi.</b> Pick your network and type its password. The tank's screen stays dark until you finish. Now your tank can update itself, with no cable. You can also skip this and set it up later on the tank.
+      <li><b>Connect it to Wi-Fi.</b> Pick your network and type its password. The cage's screen stays dark until you finish. Now your cage can update itself, with no cable. You can also skip this and set it up later on the cage.
         <ul>
-          <li><b>New board:</b> you get a fresh tank with two baby fish.</li>
-          <li><b>Already have a tank:</b> it comes back just as you left it.</li>
+          <li><b>New board:</b> you get a fresh cage with two chicks.</li>
+          <li><b>Already have a cage:</b> it comes back just as you left it.</li>
         </ul>
       </li>
     </ol>
     <div class="install">
       <span class="meta" data-pickfirst hidden>Pick your board above first.</span>
       <esp-web-install-button manifest="{{MANIFEST}}">
-        <button slot="activate">Install Pocket Tank</button>
+        <button slot="activate">Install Pocket Cage</button>
         <span slot="unsupported">This browser can't talk to USB devices. Use Chrome or Edge on a computer.</span>
         <span slot="not-allowed">Open this page with https:// to install.</span>
       </esp-web-install-button>
       <span class="meta">Chrome or Edge on a computer &middot; version <code data-version>{{VERSION}}</code></span>
     </div>
-    <p><b>Updating?</b> Use the same button. It never erases your tank: your fish, their names, badges, sand dollars and decorations all stay.</p>
-    <p class="fine">The pop-up says <em>Install</em> even when you're updating. That's normal. If the screen is dark, the tank is asleep: press <kbd>PWR</kbd> firmly to wake it first, or it won't show up in the list.</p>
+    <p><b>Updating?</b> Use the same button. It never erases your cage: your birds, their names, badges, feathers and toys all stay.</p>
+    <p class="fine">The pop-up says <em>Install</em> even when you're updating. That's normal. If the screen is dark, the cage is asleep: press <kbd>PWR</kbd> firmly to wake it first, or it won't show up in the list.</p>
   </section>
 
-  <section class="card">
+  <section class="card" data-boards-ready hidden>
     <h2>Start over</h2>
-    <p>To reset your tank, you don't need this page. Hold <kbd>BOOT</kbd>, tap the screen, and answer YES. You get two new baby fish.</p>
-    <p>Board not starting, or want a clean wipe? This button erases everything, then installs fresh. <b>Your tank will be gone.</b></p>
+    <p>To reset your cage, you don't need this page. Hold <kbd>BOOT</kbd>, tap the screen, and answer YES. You get two new chicks.</p>
+    <p>Board not starting, or want a clean wipe? This button erases everything, then installs fresh. <b>Your cage will be gone.</b></p>
     <div class="install">
       <span class="meta" data-pickfirst hidden>Pick your board above first.</span>
       <esp-web-install-button class="fresh" manifest="{{MANIFEST_ERASE}}">
@@ -171,7 +173,13 @@
     <p class="fine">In the pop-up, tick <em>Erase device</em>. If you leave it unticked, it just installs like the red button.</p>
   </section>
 
-  <section class="card">
+  <section class="card" data-boards-soon>
+    <h2>On an ESP32 board</h2>
+    <p><span class="pill">Coming</span></p>
+    <p>The cage on the little AMOLED boards (the 1.8, the round 1.75C, the 2.06 watch and the 2.16 square) is the next phase of the plan. When it's out, this page will install it straight from your browser, the way it updates it after.</p>
+  </section>
+
+  <section class="card" data-boards-ready hidden>
     <h2>Which board?</h2>
     <p><span class="pill">Supported</span></p>
     <div data-supported>
@@ -180,18 +188,18 @@
     <p class="fine">Other boards won't work yet. The installer may still run on them, but the screen will stay blank.</p>
   </section>
 
-  <section class="card">
+  <section class="card" data-boards-ready hidden>
     <h2>Having trouble?</h2>
     <details>
       <summary>My board isn't in the list</summary>
-      <p>If the screen is dark, the tank is asleep. Press <kbd>PWR</kbd> firmly to wake it, then try again.</p>
+      <p>If the screen is dark, the cage is asleep. Press <kbd>PWR</kbd> firmly to wake it, then try again.</p>
       <p>Still missing? Hold <kbd>BOOT</kbd> while you plug in the cable. That always makes it show up.</p>
       <p>Also try another cable, and plug straight into the computer, not a hub.</p>
     </details>
     <details>
       <summary>The install fails or stops partway</summary>
       <p>Close anything else using the board, like a serial monitor or this page in another tab. Unplug, plug back in, and click Install again.</p>
-      <p>Still failing? Hold <kbd>BOOT</kbd> while you plug in, then try again. Your tank is safe either way.</p>
+      <p>Still failing? Hold <kbd>BOOT</kbd> while you plug in, then try again. Your cage is safe either way.</p>
     </details>
     <details>
       <summary>Linux: "permission denied"</summary>
@@ -202,33 +210,32 @@
       <p>Windows 10 and 11 already have the driver. If Device Manager shows a warning on the board, install Espressif's USB driver or try another USB port.</p>
     </details>
     <details>
-      <summary>Back up my tank first (optional, uses a terminal)</summary>
-      <p>Updates keep your tank, but if you'd like a copy: install esptool (<code>pip install esptool</code>) and wake the tank. To save it: <code>esptool.py --chip esp32s3 read_flash 0x9000 0x6000 my-tank.bin</code>. To put it back: <code>esptool.py --chip esp32s3 write_flash 0x9000 my-tank.bin</code></p>
+      <summary>Back up my cage first (optional, uses a terminal)</summary>
+      <p>Updates keep your cage, but if you'd like a copy: install esptool (<code>pip install esptool</code>) and wake the cage. To save it: <code>esptool.py --chip esp32s3 read_flash 0x9000 0x6000 my-cage.bin</code>. To put it back: <code>esptool.py --chip esp32s3 write_flash 0x9000 my-cage.bin</code></p>
     </details>
     <details>
       <summary>What gets installed?</summary>
-      <p>The app, the 7.5 MB AI model, and two small startup files. Your tank's save sits in a separate spot the installer never touches. Only the erase button clears it.</p>
+      <p>The app, the 7.5 MB AI model, and two small startup files. Your cage's save sits in a separate spot the installer never touches. Only the erase button clears it.</p>
       <p>Everything runs on the board. Nothing is sent anywhere.</p>
     </details>
   </section>
 
   <section class="card lavender">
     <h2>After it starts</h2>
-    <p>A new tank opens with a quick setup: place the bubbles, then name your two fish and pick their colors. Then:</p>
+    <p>A new cage opens with a quick setup: hang the swing, then name your two chicks and pick their colors. Then:</p>
     <ul class="how">
-      <li><b>Feed:</b> tap the water.</li>
-      <li><b>Say hi:</b> hold a finger on the glass and they'll come over.</li>
-      <li><b>Clean:</b> drag across the glass to wipe off algae.</li>
-      <li><b>Trim:</b> swipe sideways through the grass.</li>
-      <li><b>Light:</b> double-tap the glass.</li>
-      <li><b>Sleep:</b> press <kbd>PWR</kbd>. Press it firmly again to wake.</li>
-      <li><b>Reset:</b> hold <kbd>BOOT</kbd> and tap the glass.</li>
+      <li><b>Feed:</b> tap the seed cup. <b>Water:</b> tap the dish.</li>
+      <li><b>Clean:</b> stroke a finger along the floor to sweep it.</li>
+      <li><b>Trim:</b> take the scissors from a bird's card and cut through the millet.</li>
+      <li><b>Say hi:</b> hold a finger still in the cage. A bird that trusts you steps up onto it.</li>
+      <li><b>Night:</b> tap the rolled cloth on the dome to cover the cage, tap the cover to lift it.</li>
+      <li><b>Grow:</b> the chicks grow up, court, and lay eggs in the nest box. Caring for them earns feathers for the shop.</li>
     </ul>
   </section>
 
   <footer class="card foot">
-    <div><span>&copy; 2026 StratoBuilds</span><span>Firmware <span data-version>{{VERSION}}</span></span><span>Built <span data-built>{{DATE}}</span></span></div>
-    <div><span><a href="https://github.com/mediacutlet/pocket-tank">Source on GitHub</a></span><span><a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a></span></div>
+    <div><span>A fork of Pocket Tank, by StratoBuilds (<a href="https://pocketank.com">pocketank.com</a>)</span><span>Version <span data-version>{{VERSION}}</span></span><span>Built <span data-built>{{DATE}}</span></span></div>
+    <div><span><a href="https://github.com/furryalien/pocket-cage">Source on GitHub</a></span><span><a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a></span></div>
   </footer>
 </main>
 <script>
@@ -237,7 +244,12 @@
      both buttons at the chosen board's manifests; the choice is remembered. */
   const BOARDS = {{BOARDS}};
   const LABEL = { amoled18: '1.8 inch', round175c: '1.75 inch round', watch206: '2.06 inch watch', square216: '2.16 inch square' };
-  const NOTE = { amoled18: 'version V1 or V2. About $35 with the screen and a battery', round175c: 'the pendant: a round tank that fills the whole circle', watch206: 'the watch: a tall tank you can wear', square216: 'the square: the biggest screen, in a little white box' };
+  const NOTE = { amoled18: 'version V1 or V2. About $35 with the screen and a battery', round175c: 'the pendant: a round cage that fills the whole circle', watch206: 'the watch: a tall cage you can wear', square216: 'the square: the biggest screen, in a little white box' };
+  /* THE CAGE ON THE BOARDS: not out yet (docs/CAGE_PLAN.md's phase 3) - the firmware this page would flash is still the
+     tank's, so the board sections stay hidden and "Coming" shows. true once the boards' firmware is the cage. */
+  const BOARDS_READY = false;
+  document.querySelectorAll('[data-boards-ready]').forEach(e => e.hidden = !BOARDS_READY);
+  document.querySelectorAll('[data-boards-soon]').forEach(e => e.hidden = BOARDS_READY);
   const installBtn = document.querySelector('esp-web-install-button:not(.fresh)');
   const freshBtn = document.querySelector('esp-web-install-button.fresh');
   /* The page may live on a different host than the firmware it installs (the
@@ -285,9 +297,9 @@
       const { hw } = boardsOf(info), want = manifest.board;
       if (!hw || !want || hw === want) return null;
       if (!BOARDS.some(b => b.id === hw))
-        return [`This tank is ${WORDS[hw] || 'another board'}`, `Pocket Tank isn't out for this board yet. Nothing was installed.`];
+        return [`This cage is ${WORDS[hw] || 'another board'}`, `Pocket Cage isn't out for this board yet. Nothing was installed.`];
       if (picked !== hw) choose(hw);
-      return [`This tank is ${WORDS[hw]}`, `You picked ${WORDS[want] || 'another board'}, so nothing was installed. We picked ${WORDS[hw]} for you: close this and click Install again.`];
+      return [`This cage is ${WORDS[hw]}`, `You picked ${WORDS[want] || 'another board'}, so nothing was installed. We picked ${WORDS[hw]} for you: close this and click Install again.`];
     },
   };
   installBtn.overrides = overrides;

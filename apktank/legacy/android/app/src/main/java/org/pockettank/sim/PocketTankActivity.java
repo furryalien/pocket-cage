@@ -2,6 +2,9 @@ package org.pockettank.sim;
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -18,7 +21,15 @@ import org.libsdl.app.SDLActivity;
 /* apktank/legacy: the pocket-tank simulator (sim/) in SDL2 2.26's activity, for Android 4.1+:
  * libSDL2.so, then libmain.so (apktank/platform/android_main.c + the sim, through
  * legacy/compat's SDL3-on-SDL2 header). apktank/android's activity, less what API 16 lacks
- * (the display cutout, the insets controller: SDL2 hides the bars itself). */
+ * (the display cutout, the insets controller: SDL2 hides the bars itself).
+ *
+ * Before Android 4.4 (API 19) no app can hide a tablet's system bar (Back, Home and the clock
+ * across the bottom: no immersive mode, and HIDE_NAVIGATION leaves the tablet bar alone). There
+ * the game goes in a window of its own above the bar (TYPE_SYSTEM_ERROR, laid out over the whole
+ * screen, SYSTEM_ALERT_WINDOW), shown while the activity has focus and taken away on pause, so
+ * the lock screen and other apps are never covered. The window takes no focus, so the activity
+ * keeps it and SDL runs as before; touches go to the game. With Back and Home under it, the
+ * sim's menu has Quit (PT_MENU_QUIT, CMakeLists.txt). */
 public class PocketTankActivity extends SDLActivity {
     @Override
     protected String[] getLibraries() {
@@ -29,6 +40,97 @@ public class PocketTankActivity extends SDLActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT < 19 && mLayout != null) {
+            ViewGroup parent = (ViewGroup) mLayout.getParent();
+            if (parent != null) parent.removeView(mLayout);
+            View black = new View(this);
+            black.setBackgroundColor(Color.BLACK);
+            setContentView(black);
+            int[] screen = rawScreenSize();
+            barLp = new WindowManager.LayoutParams(
+                screen[0], screen[1],               /* (MATCH_PARENT stops at the bar; NO_LIMITS lets a size pass it) */
+                WindowManager.LayoutParams.TYPE_SYSTEM_ERROR,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                    | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                    | WindowManager.LayoutParams.FLAG_FULLSCREEN
+                    | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+                PixelFormat.OPAQUE);
+            barLp.gravity = Gravity.LEFT | Gravity.TOP;
+            barLp.setTitle("pocket-cage");
+        }
+    }
+
+    /* the whole panel, the bar's strip too: Display.getRawWidth/Height (API 14 - 16, hidden), else getRealSize (17+) */
+    private int[] rawScreenSize() {
+        android.view.Display d = getWindowManager().getDefaultDisplay();
+        try {
+            int w = (Integer) android.view.Display.class.getMethod("getRawWidth").invoke(d);
+            int h = (Integer) android.view.Display.class.getMethod("getRawHeight").invoke(d);
+            boolean upright = getResources().getConfiguration().orientation
+                              == android.content.res.Configuration.ORIENTATION_PORTRAIT;
+            if (upright != (h > w)) { int t = w; w = h; h = t; }   /* (as the screen is turned now) */
+            return new int[] { w, h };
+        } catch (Exception e) {
+            android.graphics.Point p = new android.graphics.Point();
+            if (Build.VERSION.SDK_INT >= 17) d.getRealSize(p); else d.getSize(p);
+            return new int[] { p.x, p.y };
+        }
+    }
+
+    /* (API < 19) the game's window above the system bar: null when the bar can be hidden */
+    private WindowManager.LayoutParams barLp;
+    private boolean overBar;
+
+    private void coverBar(boolean on) {
+        if (barLp == null || mLayout == null || on == overBar) return;
+        WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        try {
+            if (on) {                           /* sized now: the cage turns the screen upright after onCreate */
+                int[] screen = rawScreenSize();
+                barLp.width = screen[0]; barLp.height = screen[1];
+                wm.addView(mLayout, barLp);
+            } else wm.removeView(mLayout);
+            overBar = on;
+        } catch (RuntimeException e) {          /* no SYSTEM_ALERT_WINDOW: the game stays in the activity */
+            android.util.Log.w("pocket-tank", "cover the system bar: " + e);
+            barLp = null;
+            if (mLayout.getParent() == null) setContentView(mLayout);
+        }
+    }
+
+    /* turned while shown (started upright, under the lock screen or from an upright launcher):
+     * the window to the panel's size as it stands now, or SDL's surface keeps the old shape */
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if (!overBar || barLp == null) return;
+        int[] screen = rawScreenSize();
+        if (barLp.width == screen[0] && barLp.height == screen[1]) return;
+        barLp.width = screen[0]; barLp.height = screen[1];
+        ((WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(mLayout, barLp);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        if (hasFocus) coverBar(true);           /* (not onResume: under the lock screen it resumes unfocused) */
+        super.onWindowFocusChanged(hasFocus);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        coverBar(false);
+    }
+
+    /* Menu > Quit: the sim has saved and SDL_main returned; a new process for the next start,
+     * as SDL2 leaves the sim's statics as they were */
+    @Override
+    protected void onDestroy() {
+        coverBar(false);
+        boolean quit = isFinishing();
+        super.onDestroy();
+        if (quit) System.exit(0);
     }
 
     private int dp(float v) {
@@ -115,6 +217,7 @@ public class PocketTankActivity extends SDLActivity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
         dialog.setView(scroll);
+        if (overBar) dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_SYSTEM_ERROR);   /* above the game's window */
         dialog.show();
     }
 }

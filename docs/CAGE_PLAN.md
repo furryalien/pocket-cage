@@ -263,10 +263,22 @@ no longer opens the tank's placement page. The web page (installer/) is
 Pocket Cage's, its board installer hidden until the boards run the cage, and
 the README is the cage's.
 
+The icons (2026-12-18: "the icon for pocket-tank still seems to be a fish"):
+the legacy Android app (apktank/legacy, Android 4.1 and up) still had the
+tank's fish launcher icon - it has the budgie now, and tools/make_cage_icon.sh
+writes both apps' and the Linux menu's (w3tank/pocket-cage.png, the menu
+entry's Icon=). The desktop sim's window carries the budgie too (taskbar, title
+bar). A sweep of every line the cage draws over the sim's 172 snapshot pages,
+and every sea word in the code run through the cage's words, found the rest:
+the tank's background names (said as the walls, should one show), the bath's
+looks (REEF, LAGOON: SUNSET, LAVENDER) and the tank's web site in the link and
+update notes. Left as they are, because the cage never shows them: the
+critters it doesn't sell (the crab, the shrimp, the urchin, the octopus), the
+jelly tank, the tank's own pieces' words.
+
 Not yet: "fruit" isn't in the
 shop (no tank item maps to it); the wings page's drag still stretches "wings"
-(the fins' length) while its choices are the kind; the legacy Android app is
-still the tank.
+(the fins' length) while its choices are the kind.
 
 ### Phase 3: the ESP32 boards and the neighbours
 

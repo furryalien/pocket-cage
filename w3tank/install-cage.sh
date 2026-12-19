@@ -11,6 +11,7 @@
 #   <prefix>/sim/pocket-cage.sh       the launcher: full screen, SDL's software renderer (the Atom's GPU has no GL driver)
 #   <prefix>/model/out/               the 14M model and its tokenizer
 #   <prefix>/assets/sounds/           the sound bank
+#   <prefix>/pocket-cage.png          the menu's icon (a budgie on its perch: tools/make_cage_icon.sh)
 # and a menu entry (Games) for the user who runs it: ~/.local/share/applications, or /usr/share/applications under sudo.
 # The saves are the user's own: ~/.cache/pocket-cage/.
 set -eu
@@ -25,6 +26,7 @@ mkdir -p "$PREFIX/sim" "$PREFIX/model/out" "$PREFIX/assets/sounds"
 cp "$BIN" "$PREFIX/sim/pocket-cage"
 cp "$ROOT/model/out/model_q4.bin" "$ROOT/model/out/tokenizer.bin" "$PREFIX/model/out/"
 cp "$ROOT/assets/sounds/sounds.bin" "$PREFIX/assets/sounds/"
+cp "$ROOT/w3tank/pocket-cage.png" "$PREFIX/pocket-cage.png"
 cat > "$PREFIX/sim/pocket-cage.sh" <<EOF
 #!/bin/sh
 # pocket-cage, full screen: turned to stand up on a landscape screen (pass --turn 3 to turn it the other way)
@@ -39,6 +41,7 @@ Type=Application
 Name=Pocket Cage
 Comment=Birds in a cage, kept by a tiny language model
 Exec=$PREFIX/sim/pocket-cage.sh
+Icon=$PREFIX/pocket-cage.png
 Terminal=false
 Categories=Game;Simulation;
 EOF

@@ -687,6 +687,13 @@ static const struct { const char *tank, *cage; } PHRASES[] = {
     { "VOLCANO", "RATTLE BALL" }, { "UNDER THE CORAL", "UNDER THE ROPE PERCH" }, { "THE CORAL", "THE ROPE PERCH" },
     { "THE REEF CLUSTER", "THE BIRD BATH" }, { "REEF CLUSTER", "BIRD BATH" }, { "OR THE FISH WILL SWIM HOME", "OR THE BIRDS WILL FLY HOME" }, { "THE REEF", "THE BATH" }, { "SEAHORSE", "HAND PERCH" }, { "SNAIL", "CUTTLEBONE" },
     { "ADRIFT", "FLUTTERING" }, { "TAP A SHELL", "TAP A CUP" }, { "THE SCHOOL IS FULL", "THE CAGE IS FULL" }, { "SCHOOL", "FLOCK" },
+    /* the tank's backgrounds by name, should one be said: the cage's walls in their place (WALL, below); the bath's looks */
+    { "OPEN WATER", "CREAM" }, { "ATLANTIS", "SAGE" }, { "KELP FOREST", "SKY" }, { "TWILIGHT DEEP", "ROSE" }, { "LAGOON", "LAVENDER" },
+    { "ROCK RIDGES", "BUTTER" }, { "REEF WALLS", "MINT" }, { "GROTTO", "PEACH" }, { "SUNKEN SHIP", "SLATE" }, { "MANGROVES", "BRICK" },
+    { "REEF", "SUNSET" },
+    /* the tank's web site: the cage has none of its own yet */
+    { "GET HELP AT", "GET HELP ON" }, { "POCKETANK.COM/HELP", "POCKET-CAGE'S GITHUB" }, { "FROM POCKETANK.COM/INSTALL", "WITH ITS INSTALLER" },
+    { "REINSTALL AT POCKETANK.COM", "REINSTALL POCKET CAGE" },
     /* side by side */
     { "THE TANKS DRIFTED", "THE CAGES MOVED APART" }, { "FAR WATERS", "FAR AWAY" },
     /* the new traits (tank.c's mutations), said of a bird */

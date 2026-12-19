@@ -22,7 +22,7 @@ written on its SDL2 equivalent:
 | `bool` results (`SDL_Init`, `SDL_ShowMessageBox`, ...) | SDL2's `0` on success, turned into `true` |
 | `SDL_Event` (`ev.key.scancode`, float `ev.button.x`) | SDL2's event translated into SDL3's shape |
 | the audio stream and its callback | an SDL2 device callback that calls it; `SDL_PutAudioStreamData` fills SDL2's buffer |
-| `SDL_RenderTexture`, `SDL_RenderFillRect`, `SDL_RenderRect` (float rects) | `SDL_RenderCopyF`, `SDL_RenderFillRectF`, `SDL_RenderDrawRectF` |
+| `SDL_RenderTexture`, `SDL_RenderTextureRotated`, `SDL_RenderFillRect`, `SDL_RenderRect` (float rects) | `SDL_RenderCopyF`, `SDL_RenderCopyExF`, `SDL_RenderFillRectF`, `SDL_RenderDrawRectF` |
 | `SDL_RenderCoordinatesFromWindow` | `SDL_RenderWindowToLogical` |
 | `SDL_SCALEMODE_PIXELART` | linear (the glass is shrunk on these screens, where linear reads best) |
 | `SDL_GetPathInfo`, `SDL_SaveFile`, `SDL_CreateDirectory` | `stat`, `fopen`, `mkdir -p` |

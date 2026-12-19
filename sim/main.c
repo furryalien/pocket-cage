@@ -4399,7 +4399,8 @@ static void sim_tank_gestures(bool down, int x, int y, int px, int py, uint32_t 
     bool modal = page || render_card_over_tank(&tank);
     if (down && !modal && !*held_page) tank_touch_drag(&tank, (float)x, (float)y);   /* stroke -> wipe/slash (a tool in hand only, 0.4.2; not
                                                                                        after a page closed under the press, R3-L2: held_page) */
-    if (down && !modal && !*held_page && tank.tool == TOOL_HAND && held_ms > 700 && abs(x - px) < 24 && abs(y - py) < 24) {
+    if (down && !modal && !*held_page && tank.tool == TOOL_HAND && held_ms > 700 && abs(x - px) < 24 && abs(y - py) < 24 && !cage_on()) {
+        /* (not in the cage: its pieces have their own places, and the tank's hidden ones under a finger are no cage's) */
         int it = tank_decor_hit(&tank, (float)px, (float)py);
         if (it >= 0) { setup_begin_place(&tank, it); *held_page = true; selected_fish = -1; printf("held on the %s: placement page up (MOVE / DEPTH / SELL)\n", SD_ITEMS[it].name); }
     }

@@ -660,7 +660,63 @@ static const struct { const char *tank, *cage; } WORDS[] = {
     { "FIN", "WING" }, { "FINS", "WINGS" },
     { "BUBBLES", "SPLASH" },                   /* (the bubbles' badge: FIRST SPLASH, at the water dish or the bath) */
 };
+/* THE PHRASES (2026-12-15: "there are still fish references in the app"): what the words alone can't say - the sand dollars,
+ * the sea floor, the tank's pieces and doings - before the word pass, the longest that fits at each word, whole words only.
+ * A line the tank wraps over several (a tip) is said line by line, each about as long as the tank's */
+static const struct { const char *tank, *cage; } PHRASES[] = {
+    /* the money */
+    { "SAND DOLLARS", "FEATHERS" }, { "SAND DOLLAR", "FEATHER" },
+    /* the floor, the millet, the seed cup */
+    { "WILL BE BORN IN THE GRASS", "WILL HATCH IN THE NEST BOX" }, { "DOWN IN THE GRASS.", "IN THE NEST BOX." },
+    { "IN AT THE SURFACE.", "IN THROUGH THE DOOR." }, { "TAP THE SURFACE TO FEED", "TAP THE SEED CUP TO FEED" },
+    { "TAP THE WATER AT THE TOP", "TAP THE SEED CUP TO FILL" }, { "OF THE TANK TO DROP FOOD.", "IT WITH FRESH SEED." },
+    { "WIPE THE GLASS WITH THE", "STROKE A FINGER ALONG" }, { "SPONGE UNDER A FISH'S CARD.", "THE FLOOR TO SWEEP IT." },
+    { "UNLOCKABLE CRITTERS CAN", "A CLEAN CAGE KEEPS" }, { "HELP KEEP IT CLEAN.", "YOUR BIRDS HAPPY." },
+    { "GRASS REGROWS ON ITS OWN,", "MILLET REGROWS ON ITS OWN," }, { "ONE GRASS BED MUST GROW", "ONE MILLET SPRAY MUST GROW" },
+    { "TALL GRASS", "MILLET" }, { "SEAGRASS", "MILLET" }, { "GRASS", "MILLET" }, { "SWORD PLANT", "MILLET SPRAY" },
+    { "THE PLANTS", "THE MILLET" }, { "THE GRASS AND THE FISH", "THE MILLET AND THE BIRDS" },
+    { "IN THE SAND", "ON THE FLOOR" }, { "ON THE SAND", "ON THE FLOOR" }, { "AT THE SAND", "AT THE FLOOR" },
+    { "THE SAND", "THE FLOOR" }, { "THE SEABED", "THE FLOOR" }, { "THE SURFACE", "THE SEED CUP" },
+    { "ALGAE COVERAGE", "DROPPINGS" }, { "ALGAE GRAZED SO FAR", "BEAKS TRIMMED SO FAR" }, { "TOO MUCH ALGAE TO EAT", "TOO MESSY TO KEEP UP" },
+    { "ALGAE", "MESS" },
+    /* the tank's pieces as the cage's (cage.c's CAGE_ITEM) and the birds' doings by them */
+    { "NAPS IN THE CASTLE OR CAVE", "NAPS ON THE TOP PERCH" }, { "ROOSTING IN THE CASTLE", "ROOSTING UP HIGH" },
+    { "ROOSTING IN THE CAVE", "ROOSTING IN THE NEST BOX" }, { "HIDING IN THE CASTLE", "HIDING BY THE LADDER" },
+    { "IN THE CASTLE", "ON THE LADDER" }, { "THE CASTLE", "THE LADDER" }, { "CASTLE", "LADDER" },
+    { "THE CAVE", "THE NEST BOX" }, { "CLIMBING THE VOLCANO", "ROLLING THE BALL" }, { "THE VOLCANO", "THE RATTLE BALL" },
+    { "VOLCANO", "RATTLE BALL" }, { "UNDER THE CORAL", "UNDER THE ROPE PERCH" }, { "THE CORAL", "THE ROPE PERCH" },
+    { "THE REEF CLUSTER", "THE BIRD BATH" }, { "REEF CLUSTER", "BIRD BATH" }, { "OR THE FISH WILL SWIM HOME", "OR THE BIRDS WILL FLY HOME" }, { "THE REEF", "THE BATH" }, { "SEAHORSE", "HAND PERCH" }, { "SNAIL", "CUTTLEBONE" },
+    { "ADRIFT", "FLUTTERING" }, { "TAP A SHELL", "TAP A CUP" }, { "THE SCHOOL IS FULL", "THE CAGE IS FULL" }, { "SCHOOL", "FLOCK" },
+    /* side by side */
+    { "THE TANKS DRIFTED", "THE CAGES MOVED APART" }, { "FAR WATERS", "FAR AWAY" },
+    /* the new traits (tank.c's mutations), said of a bird */
+    { "BANNER FIN", "BANNER TAIL" }, { "FEELERS", "HEAD PLUMES" }, { "BACK SPINES", "BACK QUILLS" }, { "BELLY LIGHTS", "BRIGHT BELLY" },
+    { "BUMPY CAP", "FLUFFY CAP" }, { "BIG LIPS", "BIG BEAK" }, { "GILL PLUMES", "CHEEK PLUMES" }, { "SPIKES", "SPIKY CREST" },
+    { "ARMOR", "SCALY FEET" }, { "FINLETS", "TAIL STREAMERS" },
+};
 static bool is_letter(char c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'); }
+/* s's phrases said of a cage into o (cap bytes): true if any was */
+static bool phrase_pass(const char *s, char *o, size_t cap) {
+    size_t n = 0; bool changed = false;
+    for (const char *p = s; *p; ) {
+        size_t best = 0; const char *to = NULL;
+        if (is_letter(*p) && (p == s || !is_letter(p[-1])))
+            for (unsigned k = 0; k < sizeof PHRASES / sizeof *PHRASES; k++) {
+                const char *f = PHRASES[k].tank; size_t l = strlen(f), i = 0;
+                if (l <= best) continue;
+                while (i < l && p[i] && (is_letter(f[i]) ? (p[i] & ~0x20) == f[i] : p[i] == f[i])) i++;
+                if (i == l && !(is_letter(f[l - 1]) && is_letter(p[l]))) { best = l; to = PHRASES[k].cage; }
+            }
+        if (!to) { if (n + 1 >= cap) return false; o[n++] = *p++; continue; }
+        const bool lower = p[0] >= 'a', title = !lower && best > 1 && p[1] >= 'a';   /* "sand dollars", "Sand dollars", "SAND DOLLARS" */
+        const size_t tl = strlen(to);
+        if (n + tl >= cap) return false;
+        for (size_t i = 0; i < tl; i++) o[n + i] = (char)((lower || (title && i)) && is_letter(to[i]) ? to[i] | 0x20 : to[i]);
+        n += tl; p += best; changed = true;
+    }
+    o[n] = 0;
+    return changed;
+}
 static bool word_is(const char *a, const char *b, size_t len) {      /* the word at a (len letters) is b, any case */
     if (strlen(b) != len) return false;
     for (size_t i = 0; i < len; i++) if ((a[i] & ~0x20) != b[i]) return false;
@@ -738,11 +794,12 @@ static bool species_pass(const char *s, char *o, size_t cap) {
 const char *cage_words(const char *s) {
     if (!g_on || !s) return s;
     static char ring[8][256]; static unsigned turn;
-    static char pre[8][256];
+    static char pre[8][256], ph[8][256];
     const unsigned slot = turn & 7;
+    if (phrase_pass(s, ph[slot], sizeof ph[slot])) s = ph[slot];
     const bool named = species_pass(s, pre[slot], sizeof pre[slot]);
     if (named) s = pre[slot];
-    char *o = ring[turn++ & 7]; size_t n = 0; bool changed = named;
+    char *o = ring[turn++ & 7]; size_t n = 0; bool changed = true;   /* (s may already be a pass's: o is returned either way) */
     for (const char *p = s; *p; ) {
         if (!is_letter(*p) || (p > s && is_letter(p[-1]))) { if (n + 1 >= sizeof ring[0]) return s; o[n++] = *p++; continue; }
         size_t len = 0; while (is_letter(p[len])) len++;
@@ -1375,6 +1432,20 @@ void cage_draw_still(uint16_t *fb, int stride, int ox, int oy, int w, int h, flo
     b.where = P_TOP; b.act = ACT_SIT; b.face = 1; b.anim = (float)fmod(clock, 1000.0);
     rect(b.x - 9 * s, b.y, b.x + 9 * s, b.y + 2.5f * s, 0x8a5a2b);     /* its perch */
     rect(b.x - 9 * s, b.y, b.x + 9 * s, b.y + 1.0f * s, 0xb07a40);
+    draw_bird_edged(f, &b, s);
+}
+
+/* a bird alone, outlined, no perch: for the pictures (tools/gen_cage_art.py's sprites, the selftest's "sprites" shot).
+   pose 0 sitting, 1 flying wings up, 2 flying wings down, 3 asleep, 4 pecking */
+void cage_draw_sprite(uint16_t *fb, int stride, int w, int h, float x, float y, float s, const fish_t *f, int face, int pose) {
+    layout();
+    g_fb = fb; g_stride = stride; g_ox = 0; g_oy = 0; g_w = w; g_h = h; g_dim = 1;
+    bird_t b; memset(&b, 0, sizeof b);
+    b.x = x; b.y = y; b.face = (int8_t)(face < 0 ? -1 : 1);
+    b.where = pose == 1 || pose == 2 ? -1 : P_TOP;
+    b.act = pose == 3 ? ACT_SLEEP : pose == 4 ? ACT_PECK : ACT_SIT;
+    b.flap = pose == 1 ? 1.5708f : pose == 2 ? -1.0f : 0;
+    b.peck_t = pose == 4 ? 0.1f : 0;
     draw_bird_edged(f, &b, s);
 }
 

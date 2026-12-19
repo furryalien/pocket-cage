@@ -248,7 +248,22 @@ tall (a library each) and the activity loads the one that covers most of the
 screen, so a 16:10 tablet (the Fire HD6, 800 x 1280) gets 410 x 656 with no
 bars down its sides. The APK is 23 MB with the three (13.5 MB with one).
 
-Not yet: the other milestone badges' pictures are still fish; "fruit" isn't in the
+No fish left (2026-12-15: "there are still fish references in the app, and on
+the pocket-cage web site"): cage.c's PHRASES say the sea of a cage before the
+word swaps (sand dollars are FEATHERS, the grass the millet, the sand the floor,
+the castle and the cave the ladder and the nest box, the mutations a bird's);
+the cage's HOW TO EARN has its own five ways; a visitor's home is an aviary's
+(MAPLE ROOST, not CORAL BAY); every tank picture with a fish, a sand dollar or
+the sea is drawn as the cage's own at the blit (render.c's cage_pic: the
+badges, a feather coin, the menu's cages, GIVE, BREED, the cuttlebone), the
+card's personality poles are birds, and the badges' strips are little birds.
+The pictures are drawn by tools/gen_cage_art.py round the cage's own birds
+(cage_draw_sprite, the selftest's sprites_* shots). A long press in the cage
+no longer opens the tank's placement page. The web page (installer/) is
+Pocket Cage's, its board installer hidden until the boards run the cage, and
+the README is the cage's.
+
+Not yet: "fruit" isn't in the
 shop (no tank item maps to it); the wings page's drag still stretches "wings"
 (the fins' length) while its choices are the kind; the legacy Android app is
 still the tank.

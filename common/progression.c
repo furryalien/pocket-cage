@@ -1209,6 +1209,21 @@ static void breed_check(tank_t *t) {
 }
 void progression_breed_check(tank_t *t) { breed_check(t); }   /* (the selftests: what each tick does, without a booted progression) */
 const char *const *progression_sd_earn_lines(void) {
+#ifdef PT_CAGE
+    if (cage_on()) {        /* the cage's ways: no algae, no seahorse, no crab in it (pocket-cage, 2026-12-15) */
+        static char cl[5][30]; static const char *cp[6]; static bool cmade;
+        if (!cmade) {
+            snprintf(cl[0], 30, "+%d  EACH BIRD YOU FEED", SD_MEAL);
+            snprintf(cl[1], 30, "+%d/%d/%d  A BIRD GROWS UP", SD_STAGE_JUV, SD_STAGE_ADULT, SD_STAGE_ELDER);
+            snprintf(cl[2], 30, "+%d  A NEW CHICK HATCHES", SD_BIRTH);
+            snprintf(cl[3], 30, "+%d  A BIRD FULLY TRUSTS", SD_TRUST);
+            snprintf(cl[4], 30, "+%d  %d CM OF MILLET CUT", SD_CHORE, SD_TRIM_CM);
+            for (int i = 0; i < 5; i++) cp[i] = cl[i];
+            cp[5] = NULL; cmade = true;
+        }
+        return cp;
+    }
+#endif
     static char lines[SD_EARN_LINES][30]; static const char *ptr[SD_EARN_LINES + 1]; static bool made;
     if (!made) {
         /* <= 25 chars each: the modal is 336 px wide at scale 2 */

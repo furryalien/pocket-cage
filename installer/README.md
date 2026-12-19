@@ -14,10 +14,18 @@ tools/make_installer.py                            # -> installer/dist/
 python3 -m http.server -d installer/dist 8765      # local check at http://localhost:8765
 ```
 
-The page follows stratobuilds.com's design (the `#f8f8f8` page, white /
-`#222` / lavender cards at 10px, Inter Tight and Roboto Mono from Google
-Fonts, the red button). When only the page changed, re-uploading
-`index.html` is enough - the binaries and `vendor/` are untouched.
+The page is Pocket Cage's (2026-12-15): a warm paper page, white / walnut /
+sky cards at 10px, Inter Tight and Roboto Mono from Google Fonts, the brass
+button, and how to get the cage on Android, Linux and the W3-810. **The board
+sections are hidden** (`BOARDS_READY = false` in its script): the firmware is
+still the tank's until the cage reaches the boards (docs/CAGE_PLAN.md's phase
+3), so "On an ESP32 board: Coming" shows instead. Set it true then, and the
+install, start-over, which-board and trouble cards come back as they were.
+When only the page changed, re-uploading `index.html` is enough - the
+binaries and `vendor/` are untouched.
+
+The rest of this file is pocket-tank's installer as it stands (the boards
+still run the tank's firmware): its save layout and checks.
 
 `installer/dist/` is the whole thing: `index.html`, `manifest.json`,
 `manifest-erase.json`, `firmware/*.bin` (bootloader, partition table, app,
@@ -117,7 +125,7 @@ as a folder next to WordPress, e.g. `public_html/pocket-tank/`, and link
 WordPress, so themes, caching and security plugins don't touch it. Things to
 check once:
 
-- Open the page, the button must say *Install Pocket Tank*, not the red
+- Open the page, the button must say *Install Pocket Cage*, not the red
   unsupported text. If it never appears, Cloudflare's Rocket Loader is
   rewriting the module script: exclude `/pocket-tank/*` from it (a
   Configuration Rule), or turn it off.

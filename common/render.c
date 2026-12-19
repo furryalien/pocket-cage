@@ -11052,10 +11052,40 @@ static void px565_blend(ctx_t *c, int x, int y, uint16_t v, int a) {
     *p = FB_SWAP16((uint16_t)((r << 11) | (g << 5) | b)); bb_add(x, x, y); TOUCH_PX(c, x, y);
 }
 
+/* THE CAGE's PICTURES (pocket-cage, 2026-12-15: "there are still fish references in the app"): while the cage is on, a
+ * tank picture that shows a fish, a sand dollar or the sea is drawn as the cage's own (assets/cage_icons, drawn by
+ * tools/gen_cage_art.py, each the size of the one it stands for) - asked at every blit, so every page gets it */
+#ifdef PT_CAGE
+static const icon_t *cage_pic(const icon_t *ic) {
+    static const icon_t *const SWAP[][2] = {
+        { &icon_ms_sand_dollar, &cage_icon_ms_sand_dollar }, { &icon_foot_sand_dollar, &cage_icon_foot_sand_dollar },
+        { &icon_shop_sand_dollar_64, &cage_icon_shop_sand_dollar_64 }, { &icon_shop_sand_dollar_16, &cage_icon_shop_sand_dollar_16 },
+        { &icon_ms_first_meal, &cage_icon_ms_first_meal }, { &icon_ms_first_hold_approach, &cage_icon_ms_first_hold_approach },
+        { &icon_ms_first_seagrass, &cage_icon_ms_first_seagrass }, { &icon_ms_first_bubbles, &cage_icon_ms_first_splash },
+        { &icon_ms_first_follow, &cage_icon_ms_first_follow }, { &icon_ms_first_dart, &cage_icon_ms_first_dart },
+        { &icon_ms_first_feeding, &cage_icon_ms_first_feeding }, { &icon_ms_first_trimming, &cage_icon_ms_first_trimming },
+        { &icon_ms_first_glass_cleaning, &cage_icon_ms_first_glass_cleaning }, { &icon_ms_first_quiet_night, &cage_icon_ms_first_quiet_night },
+        { &icon_ms_first_play_session, &cage_icon_ms_first_play_session }, { &icon_ms_tank_changed_someone, &cage_icon_ms_tank_changed_someone },
+        { &icon_ms_first_reef, &cage_icon_ms_first_reef }, { &icon_ms_first_sale, &cage_icon_ms_first_sale },
+        { &icon_ms_seahorse_fed, &cage_icon_ms_seahorse_fed }, { &icon_foot_my_tanks, &cage_icon_foot_my_tanks },
+        { &icon_settings_link, &cage_icon_settings_link }, { &icon_tool_give, &cage_icon_tool_give },
+        { &icon_tool_breed, &cage_icon_tool_breed }, { &icon_shop_breed, &cage_icon_shop_breed },
+        { &icon_snail_upright, &cage_icon_snail_upright },
+    };
+    if (!ic || !cage_on()) return ic;
+    for (unsigned k = 0; k < sizeof SWAP / sizeof *SWAP; k++) if (SWAP[k][0] == ic) return SWAP[k][1];
+    return ic;
+}
+#define CAGE_PIC(ic) ((ic) = cage_pic(ic))
+#else
+#define CAGE_PIC(ic) ((void)0)
+#endif
+
 /* draw a baked icon (icons.h, generated from Strato's pixel art) at x,y.
  * alpha scales the icon's own alpha plane: 255 = as drawn, lower = dimmed
  * (unrevealed traits, torn thought bubbles). */
 static void blit_icon(ctx_t *c, int x, int y, const icon_t *ic, int alpha) {
+    CAGE_PIC(ic);
     for (int j = 0; j < ic->h; j++)
         for (int i = 0; i < ic->w; i++) {
             uint16_t v; uint8_t a; icon_at(ic, j * ic->w + i, &v, &a);
@@ -11114,6 +11144,19 @@ _Static_assert(VI_WARM_PAIRS <= VI_MADE, "the code-drawn icons' table must hold 
 typedef struct { const vicon_t *ic; int s; icon_t t; } vi_made_t;
 static vi_made_t *g_vi; static int g_vin;            /* (its table too on the heap - PSRAM on the boards: no internal RAM, 0.4.4) */
 static const icon_t *vicon_icon(const vicon_t *ic, int s) {   /* s: the scale in HALVES (2 = 1x, 3 = 1.5x, 4 = 2x) */
+#ifdef PT_CAGE
+    if (cage_on() && s >= 2 && s <= 4) {      /* the card's poles as birds (pocket-cage): 16, 24 and 32 px, drawn by tools/gen_cage_art.py */
+        static const struct { const vicon_t *v; const icon_t *b[3]; } POLE[] = {
+            { &vicon_shy,      { &cage_icon_vi_shy_16,      &cage_icon_vi_shy_24,      &cage_icon_vi_shy_32 } },
+            { &vicon_bold,     { &cage_icon_vi_bold_16,     &cage_icon_vi_bold_24,     &cage_icon_vi_bold_32 } },
+            { &vicon_solo,     { &cage_icon_vi_solo_16,     &cage_icon_vi_solo_24,     &cage_icon_vi_solo_32 } },
+            { &vicon_social,   { &cage_icon_vi_social_16,   &cage_icon_vi_social_24,   &cage_icon_vi_social_32 } },
+            { &vicon_cautious, { &cage_icon_vi_cautious_16, &cage_icon_vi_cautious_24, &cage_icon_vi_cautious_32 } },
+            { &vicon_curious,  { &cage_icon_vi_curious_16,  &cage_icon_vi_curious_24,  &cage_icon_vi_curious_32 } },
+        };
+        for (unsigned k = 0; k < sizeof POLE / sizeof *POLE; k++) if (POLE[k].v == ic) return POLE[k].b[s - 2];
+    }
+#endif
     for (int k = 0; k < g_vin; k++) if (g_vi[k].ic == ic && g_vi[k].s == s) return &g_vi[k].t;
     if (g_vin == VI_MADE || (!g_vi && !(g_vi = vi_alloc(sizeof *g_vi * VI_MADE)))) return NULL;
     const int n = vicon_side(ic, s * 0.5f);
@@ -12401,6 +12444,7 @@ static void icon_s(ctx_t *c, int x, int y, const icon_t *ic, int sc, int alpha, 
     /* (the re-check, 11-28: each source pixel is a k x k block over the tile's flat fill, so it is blended ONCE - against
        the block's first pixel, px565_blend's arithmetic - and the block written as spans, each row marked and touched
        once: the same pixels as k x k px565_blends, a sixteenth of the blend work at 4x) */
+    CAGE_PIC(ic);
     const int X = S2X(x), Y = S2Y(y);
     if ((sc * s) & 1) {                                  /* (an odd half: 1x art at 1.5x - GIVE's tile - each output pixel takes its
                                                             nearest source pixel; the only art on these cards that is not crisp) */
@@ -14687,6 +14731,7 @@ static uint32_t locked_rgb(uint16_t v) {
          | (uint32_t)(20 + (0x45 * k >> 8));
 }
 static void blit_icon_locked(ctx_t *c, int x, int y, const icon_t *ic) {
+    CAGE_PIC(ic);
     for (int j = 0; j < ic->h; j++)
         for (int i = 0; i < ic->w; i++) {
             uint16_t v; uint8_t a; icon_at(ic, j * ic->w + i, &v, &a);
@@ -14705,6 +14750,7 @@ static void blit_icon4(ctx_t *c, int x, int y, const icon4_t *ic, bool lit) {
 }
 /* the same art at an integer scale (the detail modal), lit or as the silhouette */
 static void blit_icon_scaled(ctx_t *c, int x, int y, const icon_t *ic, int s, bool lit) {
+    CAGE_PIC(ic);
     for (int j = 0; j < ic->h; j++)
         for (int i = 0; i < ic->w; i++) {
             uint16_t v; uint8_t a; icon_at(ic, j * ic->w + i, &v, &a);
@@ -14718,6 +14764,17 @@ static void blit_icon_scaled(ctx_t *c, int x, int y, const icon_t *ic, int s, bo
 }
 /* a tiny fish glyph facing right (the growth and population strips) */
 static void fish_glyph(ctx_t *c, float cx, float cy, float r, uint32_t rgb) {
+#ifdef PT_CAGE
+    if (cage_on()) {        /* a tiny bird facing right: its body, its head up front, its tail down behind, a beak */
+        fill_ellipse(c, cx - r * 0.3f, cy + r * 0.1f, r * 1.25f, r * 0.85f, rgb, 255);
+        fill_ellipse(c, cx + r * 0.75f, cy - r * 0.45f, r * 0.62f, r * 0.62f, rgb, 255);
+        float xs[3] = { cx - r * 1.1f, cx - r * 2.6f, cx - r * 2.1f }, ys[3] = { cy - r * 0.1f, cy + r * 0.9f, cy + r * 1.15f };
+        fill_poly(c, xs, ys, 3, rgb);
+        float bx[3] = { cx + r * 1.2f, cx + r * 1.85f, cx + r * 1.2f }, by[3] = { cy - r * 0.7f, cy - r * 0.35f, cy - r * 0.1f };
+        fill_poly(c, bx, by, 3, rgb);
+        return;
+    }
+#endif
     float xs[3] = { cx - r * 1.2f, cx - r * 2.3f, cx - r * 2.3f }, ys[3] = { cy, cy - r * 0.9f, cy + r * 0.9f };
     fill_poly(c, xs, ys, 3, rgb);
     fill_ellipse(c, cx, cy, r * 1.6f, r, rgb, 255);
@@ -15912,6 +15969,7 @@ void render_milestones_modal_box(const tank_t *t, int *x, int *y, int *w, int *h
 void render_sd_coin(uint16_t *fb, int stride, int x, int y, float spin) {
     ctx_t cc = ctx_full(fb, stride, 1.0f); ctx_t *c = &cc;
     const icon_t *ic = &icon_ms_sand_dollar;
+    CAGE_PIC(ic);
     float k = cosf(spin); bool back = k < 0; if (back) k = -k;
     if (k < 0.06f) { for (int j = 2; j < ic->h - 2; j++) px565_blend(c, x + ic->w / 2, y + j, 0xA3E5, 255); return; }   /* edge on: a thin gold line */
     float cx = ic->w / 2.0f;

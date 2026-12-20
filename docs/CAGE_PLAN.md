@@ -247,6 +247,10 @@ The Android cage fills its screen: the APK builds the cage 656, 720 and 880
 tall (a library each) and the activity loads the one that covers most of the
 screen, so a 16:10 tablet (the Fire HD6, 800 x 1280) gets 410 x 656 with no
 bars down its sides. The APK is 23 MB with the three (13.5 MB with one).
+The legacy app (Android 4.1+, apktank/legacy) does the same at 656, 700 and
+720 (2026-12-20: "make the cage fill the screen"): its one 720-tall cage left
+bars down both sides of a 600 x 1024 tablet, which now gets 410 x 700, edge to
+edge. Its APK is 15 MB.
 
 No fish left (2026-12-15: "there are still fish references in the app, and on
 the pocket-cage web site"): cage.c's PHRASES say the sea of a cage before the

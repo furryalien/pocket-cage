@@ -32,7 +32,7 @@ static struct {
     bool  ok;
     float k;                         /* drawing scale */
     float cl, cr, cx;                /* the cage's sides and middle */
-    float rail, apex, floor_y;       /* the dome's foot, its top, the litter */
+    float rail, apex, floor_y;       /* the rail (a brace across), the top bar, the litter */
     perch_t p[N_PERCH];
     float sw_px, sw_py, sw_len, sw_half;   /* the swing: its pivot, rope length, half its bar */
     float seed_x0, seed_x1, seed_y;  /* the seed cup (on the left bars, beside the middle perch's end) */
@@ -42,7 +42,7 @@ static struct {
 } L;
 
 /* THE SWING hangs where the keeper hung it (the setup's HANG THE SWING page, in place of the tank's bubbles): its hook
- * anywhere from SW_LO to SW_HI of the width (0.5, the middle, by default), on a wire down from the dome */
+ * anywhere from SW_LO to SW_HI of the width (0.5, the middle, by default), on a wire down from the top bar */
 #define SW_LO 0.32f
 #define SW_HI 0.68f
 static float g_swing_u = 0.5f;          /* 0 .. 1 across SW_LO .. SW_HI */
@@ -51,8 +51,11 @@ static void layout(void) {
     if (L.ok) return;
     const float W = TANK_W, H = TANK_H;
     L.k = W / 410.0f;
-    L.cl = W * 0.07f; L.cr = W * 0.93f; L.cx = W * 0.5f;
-    L.rail = H * 0.23f; L.apex = H * 0.075f;
+    /* A SQUARE CAGE THAT FILLS THE SCREEN (2026-12-20: "change from a rounded top cage to a square cage that fills the
+       entirety of the screen"): its corner posts on the screen's sides, its top bar along the top edge, no dome. The rail
+       stays where the dome's foot was, a brace the perches, the mirror and the bell hang from */
+    L.cl = 1.5f * W / 410.0f; L.cr = W - L.cl; L.cx = W * 0.5f;
+    L.rail = H * 0.23f; L.apex = 1.5f * W / 410.0f;
     L.floor_y = FOOD_FLOOR_Y + 3 < H - 4 ? FOOD_FLOOR_Y + 3 : H - 4;   /* where tank.c lets a pellet come to rest: the litter */
     const float span = L.floor_y - L.rail;
     L.p[P_TOP]   = (perch_t){ W * 0.14f, W * 0.46f, L.rail + span * 0.16f };
@@ -60,7 +63,7 @@ static void layout(void) {
     L.p[P_MID]   = (perch_t){ W * 0.21f, W * 0.62f, L.rail + span * 0.55f };
     L.p[P_LOW]   = (perch_t){ W * 0.56f, W * 0.88f, L.rail + span * 0.76f };
     L.sw_px = W * (SW_LO + (SW_HI - SW_LO) * g_swing_u); L.sw_py = L.apex + (L.rail - L.apex) * 0.45f; L.sw_len = (L.rail - L.sw_py) + span * 0.06f; L.sw_half = W * 0.075f;
-    L.seed_x0 = L.cl + 1; L.seed_x1 = L.p[P_MID].x0 - 2 * L.k; L.seed_y = L.p[P_MID].y - 7 * L.k;
+    L.seed_x0 = W * 0.07f + 1; L.seed_x1 = L.p[P_MID].x0 - 2 * L.k; L.seed_y = L.p[P_MID].y - 7 * L.k;
     L.water_x0 = W * 0.64f; L.water_x1 = W * 0.80f;
     L.mirror_x = W * 0.82f; L.mirror_y = L.p[P_RIGHT].y - 22 * L.k;
     L.bell_x = W * 0.19f; L.bell_y = L.p[P_TOP].y - 17 * L.k;
@@ -94,7 +97,7 @@ static float g_eggs;                          /* eggs on the straw (while the pa
 #define FINGER_SLOPE    0.35f     /* it comes in from the lower right */
 static bool g_finger; static float g_finger_x, g_finger_y;
 static float finger_top(float x) { return g_finger_y - 4.5f * L.k + (x - g_finger_x) * FINGER_SLOPE; }
-static bool g_finger_ok(float x, float y) {                            /* inside the cage, clear of the dome, the floor, the nest */
+static bool g_finger_ok(float x, float y) {                            /* inside the cage, below the rail, clear of the floor, the nest */
     float nx0, ny0, nx1, ny1; nest_box(&nx0, &ny0, &nx1, &ny1);
     if (x > nx0 - 8 * L.k && y > ny0 - 12 * L.k && y < ny1 + 8 * L.k) return false;
     return x > L.cl + 12 * L.k && x < L.cr - 30 * L.k && y > L.rail + 10 * L.k && y < L.floor_y - 24 * L.k;
@@ -109,6 +112,13 @@ static float where_y(int w, float x) {
     if (w == W_NEST || w == W_NEST_TOP) { float x0, y0, x1, y1; nest_box(&x0, &y0, &x1, &y1); return w == W_NEST ? y1 - (NEST_LIP - 1) * L.k : y0 - 3 * L.k; }
     return 0;
 }
+/* where a bird clings on the side bars: the first bar in from the corner post (the square cage's posts are on the
+   screen's edges, so a bird on the post itself would be half off the screen) */
+static float bars_x(int w) {
+    const int n = (int)((L.cr - L.cl) / (19 * L.k));
+    const float in = (L.cr - L.cl) / (n > 0 ? n : 1) + 4 * L.k;
+    return w == W_BARS_L ? L.cl + in : L.cr - in;
+}
 static void where_span(int w, float *x0, float *x1) {
     const float m = 7 * L.k;
     if (w < N_PERCH) { *x0 = L.p[w].x0 + m; *x1 = L.p[w].x1 - m; }
@@ -116,7 +126,7 @@ static void where_span(int w, float *x0, float *x1) {
     else if (w == W_SWING) { *x0 = L.sw_px - L.sw_half + m; *x1 = L.sw_px + L.sw_half - m; }
     else if (w == W_FINGER) { *x0 = g_finger_x - 2 * L.k; *x1 = g_finger_x + 14 * L.k; }
     else if (w == W_NEST || w == W_NEST_TOP) { float y0, y1; nest_box(x0, &y0, x1, &y1); *x0 += 9 * L.k; *x1 -= 9 * L.k; }
-    else *x0 = *x1 = (w == W_BARS_L ? L.cl + 4 * L.k : L.cr - 4 * L.k);
+    else *x0 = *x1 = bars_x(w);
 }
 
 /* ---- the birds -------------------------------------------------------------- */
@@ -247,7 +257,7 @@ static int millet_of_bars(int w) { return w == W_BARS_R ? 0 : w == W_BARS_L ? 1 
  * has a cage meaning is drawn in the cage, at its own place; the rest are not sold in the cage (yet: the companions are
  * phase 3's). Index = SD_ITEMS's row */
 static const struct { const char *name, *w1, *w2; } CAGE_ITEM[SD_ITEM_COUNT] = {
-    /* 0 PLANT   */ { "MILLET SPRAY", "A FOURTH SPRAY TO PECK,", "CLIPPED UNDER THE DOME" },
+    /* 0 PLANT   */ { "MILLET SPRAY", "A FOURTH SPRAY TO PECK,", "CLIPPED UNDER THE TOP BAR" },
     /* 1 SNAIL   */ { "CUTTLEBONE",   "CLIPPED TO THE BARS,", "IT KEEPS BEAKS TRIM AND CALM" },
     /* 2 CASTLE  */ { "LADDER",       "A WOODEN LADDER UP", "FROM THE FLOOR TO A PERCH" },
     /* 3 CORAL   */ { "ROPE PERCH",   "A SOFT ROPE ACROSS THE CAGE,", "IN A COLOUR OF YOUR OWN" },
@@ -348,7 +358,7 @@ static void choose(const tank_t *t, int i) {
         break; }
     }
     if (w == W_BARS_L || w == W_BARS_R) {
-        fly_to(b, w, w == W_BARS_L ? L.cl + 4 * L.k : L.cr - 4 * L.k, false); b->face = w == W_BARS_L ? -1 : 1;
+        fly_to(b, w, bars_x(w), false); b->face = w == W_BARS_L ? -1 : 1;
         const int m = millet_of_bars(w); const float len = m >= 0 ? millet_len(t, m) : 0;
         if (len > 0.06f * TANK_H && (f->goal.id == GOAL_SEEK_FOOD || rnd() < 0.5f))          /* beside the spray, its feet on the bars */
             b->by = fminf(L.floor_y - 40 * L.k, millet_top(m) + 16 * L.k + rnd() * (len - 4 * L.k));
@@ -964,22 +974,22 @@ static void draw_wall(const tank_t *t) {
 
 static const uint32_t BRASS = 0xc9a24a, BRASS_D = 0x8a6a2a;
 
-static float dome_y(float x) {                 /* the dome's outline above the rail */
-    const float rx = (L.cr - L.cl) * 0.5f, u = (x - L.cx) / rx;
-    return u * u >= 1 ? L.rail : L.rail - (L.rail - L.apex) * sqrtf(1 - u * u);
+static float dome_y(float x) {                 /* the cage's top: a straight bar along the screen's top edge (the dome is gone) */
+    (void)x;
+    return L.apex;
 }
 
-/* the folded cover by day: a roll of the cloth lying on the dome left of the ring */
+/* the folded cover by day: a roll of the cloth tied up under the top bar, left of the middle */
 static void roll_box(float *x0, float *y0, float *x1, float *y1) {
     const float k = L.k;
     *x0 = L.cx - 58 * k; *x1 = L.cx - 16 * k;
-    *y1 = dome_y(*x1) + 1 * k; *y0 = *y1 - 10 * k;
+    *y0 = L.apex + 1.5f * k; *y1 = *y0 + 10 * k;
 }
 static void draw_roll(void) {
     if (g_cover >= 0.05f) return;
     float x0, y0, x1, y1; roll_box(&x0, &y0, &x1, &y1);
     const float k = L.k, r = (y1 - y0) * 0.5f;
-    const float ya = dome_y(x0 + r) - r + 0.5f * k, yb = dome_y(x1 - r) - r + 0.5f * k;   /* its middle line, resting on the dome */
+    const float ya = (y0 + y1) * 0.5f, yb = ya;                                           /* its middle line, under the top bar */
     line(x0 + r, ya + 1 * k, x1 - r, yb + 1 * k, 2 * r, 0x3a2048);                       /* its shadow side */
     line(x0 + r, ya, x1 - r, yb, 2 * r - 1.5f * k, 0x6a3e7a);
     line(x0 + r, ya - r * 0.35f, x1 - r, yb - r * 0.35f, r * 0.5f, 0x9a6aaa);           /* the light along its top */
@@ -1097,8 +1107,8 @@ static void draw_finger(const tank_t *t) {
 }
 static void draw_toys_front(const tank_t *t) {                                            /* outside the bars, leaning on them */
     const float k = L.k;
-    if (has(t, IT_HAND)) {
-        const float x = L.cr + 0.035f * TANK_W, y = L.floor_y - 48 * k;
+    if (has(t, IT_HAND)) {                                                                  /* (the square cage: inside, in its corner) */
+        const float x = L.cr - 0.05f * TANK_W, y = L.floor_y - 48 * k;
         line(x, y, x - 3 * k, L.floor_y + 4 * k, 3.5f * k, 0x9a6a3b);                       /* the handle, on the shelf */
         line(x - 9 * k, y, x + 9 * k, y, 4 * k, 0x8a5a2b);                                   /* the dowel */
         ellipse(x - 3 * k, L.floor_y + 4 * k, 4 * k, 2 * k, 0x6a4a2b);
@@ -1121,7 +1131,7 @@ void cage_item_icon(uint16_t *fb, int stride, int ox, int oy, int w, int h, int 
     default: break;
     }
 }
-/* a wall's swatch: its colour, a brass arch over it */
+/* a wall's swatch: its colour, a square of brass bars over it */
 void cage_bg_icon(uint16_t *fb, int stride, int ox, int oy, int w, int h, int x, int y, int sc, int bg, bool lit) {
     layout();
     g_fb = fb; g_stride = stride; g_ox = ox; g_oy = oy; g_w = w; g_h = h; g_dim = lit ? 1.0f : 0.4f;
@@ -1129,7 +1139,7 @@ void cage_bg_icon(uint16_t *fb, int stride, int ox, int oy, int w, int h, int x,
     const float z = 32.0f * sc, q = z / 32;
     for (int r = 0; r < (int)z; r++) rect((float)x, (float)(y + r), x + z, (float)(y + r + 1), mix(WALL[bg].top, WALL[bg].bot, r / z));
     for (int i = 0; i < 5; i++) { const float bx = x + (6 + i * 5) * q; rect(bx, y + 10 * q, bx + 1 * q, y + z - 3 * q, BRASS); }
-    for (float a = 0; a < 3.1416f; a += 0.05f) rect(x + 16 * q - cosf(a) * 11 * q, y + 11 * q - sinf(a) * 7 * q, x + 16 * q - cosf(a) * 11 * q + 1.2f * q, y + 11 * q - sinf(a) * 7 * q + 1.2f * q, BRASS);
+    rect(x + 5 * q, y + 9 * q, x + 28 * q, y + 10.2f * q, BRASS);   /* the top bar */
     rect((float)x, y + z - 3 * q, x + z, y + z, 0xa07850);
 }
 
@@ -1177,18 +1187,11 @@ static void draw_cage_back(void) {
         const float x = L.cl + (L.cr - L.cl) * i / n;
         line(x, dome_y(x), x, L.floor_y, 1.1f * k, bar);
     }
-    float px = L.cl, py = L.rail;                                            /* the dome's rim */
-    for (int i = 1; i <= 40; i++) {
-        const float x = L.cl + (L.cr - L.cl) * i / 40.0f, y = dome_y(x);
-        line(px, py, x, y, 2.4f * k, BRASS);
-        px = x; py = y;
-    }
+    line(L.cl, L.apex, L.cr, L.apex, 2.6f * k, BRASS);                       /* the top bar */
     line(L.cl, L.rail, L.cr, L.rail, 2.6f * k, BRASS);                       /* the rails */
     line(L.cl, L.rail + (L.floor_y - L.rail) * 0.5f, L.cr, L.rail + (L.floor_y - L.rail) * 0.5f, 1.1f * k, bar);   /* (the middle rail as soft) */
-    line(L.cl, L.rail, L.cl, L.floor_y, 2.6f * k, BRASS);                    /* the corner posts */
-    line(L.cr, L.rail, L.cr, L.floor_y, 2.6f * k, BRASS);
-    ellipse(L.cx, L.apex - 7 * k, 6 * k, 6 * k, BRASS);                      /* the ring on top */
-    ellipse(L.cx, L.apex - 7 * k, 3.5f * k, 3.5f * k, 0xf4ead4);
+    line(L.cl, L.apex, L.cl, L.floor_y, 2.6f * k, BRASS);                    /* the corner posts, up the screen's sides */
+    line(L.cr, L.apex, L.cr, L.floor_y, 2.6f * k, BRASS);
 }
 
 static void draw_perch(const perch_t *p) {
@@ -1210,7 +1213,7 @@ static void draw_fixtures(const tank_t *t) {
         line(L.sw_px, L.sw_py, sx - L.sw_half * c, sy + L.sw_half * s, 1.0f * k, 0x7a6a50);
         line(L.sw_px, L.sw_py, sx + L.sw_half * c, sy - L.sw_half * s, 1.0f * k, 0x7a6a50);
         line(sx - L.sw_half * c, sy + L.sw_half * s, sx + L.sw_half * c, sy - L.sw_half * s, 3.2f * k, 0x8a5a2b);
-        line(L.sw_px, dome_y(L.sw_px), L.sw_px, L.sw_py, 1.0f * k, BRASS_D);    /* its wire from the dome */
+        line(L.sw_px, dome_y(L.sw_px), L.sw_px, L.sw_py, 1.0f * k, BRASS_D);    /* its wire from the top bar */
         ellipse(L.sw_px, L.sw_py, 2 * k, 2 * k, BRASS);
         (void)ax; (void)bx;
     }
@@ -1254,7 +1257,7 @@ static void draw_fixtures(const tank_t *t) {
     }
 }
 
-/* THE COVER: a plum cloth over the dome and down the sides, folds in it, a fringed hem; drawn down from the top */
+/* THE COVER: a plum cloth over the cage's top and down the sides, folds in it, a fringed hem; drawn down from the top */
 static void draw_cover(void) {
     if (g_cover <= 0) return;
     const float k = L.k, e = g_cover * g_cover * (3 - 2 * g_cover);
@@ -1263,7 +1266,7 @@ static void draw_cover(void) {
     const float rx = (x1 - x0) * 0.5f;
     for (int x = (int)x0; x <= (int)x1; x++) {
         const float u = (x + 0.5f - L.cx) / rx;
-        const float top = (u * u >= 1 ? L.rail : L.rail - (L.rail - L.apex) * sqrtf(1 - u * u)) - 8 * k;
+        const float top = L.apex - 8 * k;                                      /* (the square cage: straight across) */
         const float hem = reach + sinf(x * 0.21f / k) * 1.5f * k;              /* the hem hangs in soft waves */
         if (hem <= top) continue;
         const float fold = 0.5f + 0.5f * sinf((x - x0) * 0.16f / k);            /* folds: light and shade across the cloth */

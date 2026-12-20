@@ -267,6 +267,15 @@ no longer opens the tank's placement page. The web page (installer/) is
 Pocket Cage's, its board installer hidden until the boards run the cage, and
 the README is the cage's.
 
+A square cage (2026-12-20: "change from a rounded top cage to a square cage
+that fills the entirety of the screen"): no dome; the corner posts stand on
+the screen's sides and the top bar runs along its top edge, so the bars reach
+every edge at every height. The rail stays where the dome's foot was (the
+perches, the mirror and the bell hang from it); the swing, two millet sprays
+and the rolled cover hang from the top bar. Birds on the side bars cling to the
+first bar in, not the corner post (a bird there would be half off the screen),
+and the hand perch stands inside, in the corner by the floor.
+
 The icons (2026-12-18: "the icon for pocket-tank still seems to be a fish"):
 the legacy Android app (apktank/legacy, Android 4.1 and up) still had the
 tank's fish launcher icon - it has the budgie now, and tools/make_cage_icon.sh

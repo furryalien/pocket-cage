@@ -10,6 +10,9 @@ def ptVer = new File(ptRoot, 'common/version.h').text
 def ptCode = ptVer.tokenize('.').collect { it as int }
 def ptVerCode = (ptCode[0] * 10000) + (ptCode[1] * 100) + ptCode[2]
 
+// pocket-cage: the cage's heights (410 wide), a native library each: 800 x 1280, 600 x 1024 and 16:9 screens
+def ptCageHeights = (project.findProperty('ptCageH') ?: '656,700,720').toString().tokenize(',')
+
 // Optional release signing: android/keystore.properties (storeFile, storePassword, keyAlias, keyPassword)
 def ksProps = new Properties()
 def ksFile = new File(projectDir, '../keystore.properties')
@@ -39,11 +42,18 @@ android {
         targetSdk 35
         versionCode ptVerCode
         versionName ptVer + '-legacy'
+        // pocket-cage: the tall cage, held upright; -PptTank=1 builds pocket-tank's wide tank, sideways
+        manifestPlaceholders = [ptOrientation: project.hasProperty('ptTank') ? 'sensorLandscape' : 'sensorPortrait']
+        // the cage's heights, for PocketTankActivity to choose from ("" in the tank's build: libmain.so)
+        buildConfigField 'String', 'CAGE_HEIGHTS', "\"${project.hasProperty('ptTank') ? '' : ptCageHeights.join(',')}\""
         externalNativeBuild {
             cmake {
                 arguments '-DANDROID_PLATFORM=android-16', '-DANDROID_STL=c++_static',
-                        // 1344 x 720 fills a 1024 x 600 tablet's 1024 x 552 above its system bar (the Hisense Sero 7 LT); 720 tall, a multiple of 32
-                        "-DPT_TANK_W=${project.findProperty('ptTankW') ?: '1344'}"
+                        // the cage 410 wide, a library for each height (the activity loads the one that fills its screen;
+                        // -PptCageH=700 builds that one alone); with -PptTank=1 the tank 1216 x 720 for a 1024 x 600 tablet
+                        "-DPT_CAGE=${project.hasProperty('ptTank') ? 'OFF' : 'ON'}",
+                        "-DPT_CAGE_HEIGHTS=${ptCageHeights.join(';')}",
+                        "-DPT_TANK_W=${project.findProperty('ptTankW') ?: '1216'}"
                 // the API 16 - 20 devices are 32-bit ARM; -PptAbis=armeabi-v7a,x86 for an old emulator
                 abiFilters(*((project.findProperty('ptAbis') ?: 'armeabi-v7a').split(',')))
             }
@@ -58,6 +68,10 @@ android {
 
     // The brain and the sound bank, packed from the repo itself (stageTankAssets)
     sourceSets.main.assets.srcDirs += ["$buildDir/generated/tankassets"]
+
+    buildFeatures {
+        buildConfig true
+    }
 
     lint {
         checkReleaseBuilds false

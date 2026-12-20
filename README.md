@@ -8,7 +8,7 @@ roost for the night. No network. No cloud. The whole brain is a 7.56 MB file,
 and the cage is drawn **portrait**, filling the screen of a phone, a tablet or
 a Linux device.
 
-<img src="docs/media/hero-cage.png" width="410" alt="Pocket Cage: a tall brass cage with five birds on perches, a swing, millet sprays, a nest box, a ladder, a rope perch, a bath and a seed cup">
+<img src="docs/media/hero-cage.png" width="410" alt="Pocket Cage: a square brass cage filling the screen, five birds on perches, a swing, millet sprays, a nest box, a ladder, a rope perch, a bath and a seed cup">
 
 The birds aren't scripted. Each one describes its situation to the model as a
 single line of text (hunger, energy, who's nearby, its own personality) and
@@ -49,7 +49,7 @@ name your two chicks and pick their colours. Then:
 - **Say hi:** hold a finger still in the cage. A bird that trusts you flies
   over and steps up onto it.
 - **Night:** at lights out a cover comes down over the cage. Tap the rolled
-  cloth on the dome to draw it yourself, tap the cover to lift it.
+  cloth at the top of the cage to draw it yourself, tap the cover to lift it.
 
 The chicks grow up over days, come to trust your finger and, once grown,
 court, lay eggs in the nest box and raise families whose looks are inherited

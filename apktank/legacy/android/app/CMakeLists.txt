@@ -49,25 +49,50 @@ if(GIT_FOUND)
     endif()
 endif()
 
-add_library(main SHARED "${PT_ROOT}/apktank/platform/android_main.c" "${PT_COMPAT}/posix_memalign16.c" ${SIM_SRCS})
 set_source_files_properties("${PT_SIM}/main.c" PROPERTIES COMPILE_DEFINITIONS "main=pt_sim_main"
     INCLUDE_DIRECTORIES "${PT_ROOT}/apktank/platform")   # android_ui.inc
-target_include_directories(main BEFORE PRIVATE "${PT_COMPAT}")   # <SDL3/SDL.h>: SDL3 on SDL2
-target_include_directories(main PRIVATE "${PT_SIM}" "${PT_ROOT}/common" "${PT_ROOT}/common/llm")
 # The tablet's world: the Tab5's 720-tall home tank, as wide as the screen's shape
-# (1344 x 720 for a 1024 x 600 tablet: 1024 x 552 above Android 4.x's tablet system bar). Must be a multiple of 32.
-set(PT_TANK_W 1344 CACHE STRING "the tank's width in pixels (TANK_H is 720)")
+# (1216 x 720 for a 1024 x 600 tablet: the game covers Android 4.x's tablet system bar). Must be a multiple of 32.
+set(PT_TANK_W 1216 CACHE STRING "the tank's width in pixels (TANK_H is 720)")
 math(EXPR _pt_w_rem "${PT_TANK_W} % 32")
 if(NOT _pt_w_rem EQUAL 0)
     message(FATAL_ERROR "PT_TANK_W (${PT_TANK_W}) must be a multiple of 32")
 endif()
-target_compile_definitions(main PRIVATE
-    TANK_P4 TANK_TAB5 TANK_W=${PT_TANK_W}
-    PT_SIM_SWITCHES
-    SOUNDS_BIN="../assets/sounds/sounds.bin"
-    PT_VERSION="${PT_GIT}")
-target_compile_options(main PRIVATE -O2 -std=c11 -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable)
-target_link_libraries(main PRIVATE SDL2 log android m)
+# pocket-cage (the default): THE TALL CAGE, 410 wide, the activity held upright (build.gradle), the game over the
+# system bar. ONE LIBRARY A SCREEN SHAPE, as apktank/android (2026-12-20: "make the cage fill the screen" - the one
+# 720-tall cage left bars down both sides of a 600 x 1024 tablet): libmain_<h>.so for each height in
+# PT_CAGE_HEIGHTS, and the activity loads the one that covers the most of its screen (PocketTankActivity.pickMain).
+# 656 fills a 16:10 tablet (800 x 1280), 700 a 600 x 1024 one (the Sero 7 LT), 720 a 16:9 screen. Even heights only.
+# -DPT_CAGE=OFF (gradle -PptTank=1): pocket-tank's wide home tank, as upstream, one libmain.so.
+option(PT_CAGE "pocket-cage: the tall bird cage" ON)
+set(PT_CAGE_HEIGHTS "656;700;720" CACHE STRING "the cage's heights in pixels (410 wide), a library each")
+if(PT_CAGE)
+    set(_pt_targets "")
+    foreach(_h IN LISTS PT_CAGE_HEIGHTS)
+        list(APPEND _pt_targets "main_${_h}")
+    endforeach()
+else()
+    set(_pt_targets main)
+endif()
+foreach(_t IN LISTS _pt_targets)
+    add_library(${_t} SHARED "${PT_ROOT}/apktank/platform/android_main.c" "${PT_COMPAT}/posix_memalign16.c" ${SIM_SRCS})
+    target_include_directories(${_t} BEFORE PRIVATE "${PT_COMPAT}")   # <SDL3/SDL.h>: SDL3 on SDL2
+    target_include_directories(${_t} PRIVATE "${PT_SIM}" "${PT_ROOT}/common" "${PT_ROOT}/common/llm")
+    if(PT_CAGE)
+        string(REPLACE "main_" "" _h "${_t}")
+        set(_pt_world TANK_WATCH TANK_H=${_h} PT_CAGE)
+    else()
+        set(_pt_world TANK_P4 TANK_TAB5 TANK_W=${PT_TANK_W} PTC_LOGICAL_OVERSCAN)
+    endif()
+    target_compile_definitions(${_t} PRIVATE
+        ${_pt_world}
+        PT_MENU_QUIT              # Back and Home are under the game (PocketTankActivity): Menu > Quit
+        PT_SIM_SWITCHES
+        SOUNDS_BIN="../assets/sounds/sounds.bin"
+        PT_VERSION="${PT_GIT}")
+    target_compile_options(${_t} PRIVATE -O2 -std=c11 -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable)
+    target_link_libraries(${_t} PRIVATE SDL2 log android m)
+endforeach()
 
 # sim/Makefile's per-object flags, kept the same
 foreach(_f progression notice setup collection shelf)

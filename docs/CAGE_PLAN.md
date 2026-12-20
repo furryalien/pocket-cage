@@ -247,6 +247,10 @@ The Android cage fills its screen: the APK builds the cage 656, 720 and 880
 tall (a library each) and the activity loads the one that covers most of the
 screen, so a 16:10 tablet (the Fire HD6, 800 x 1280) gets 410 x 656 with no
 bars down its sides. The APK is 23 MB with the three (13.5 MB with one).
+The legacy app (Android 4.1+, apktank/legacy) does the same at 656, 700 and
+720 (2026-12-20: "make the cage fill the screen"): its one 720-tall cage left
+bars down both sides of a 600 x 1024 tablet, which now gets 410 x 700, edge to
+edge. Its APK is 15 MB.
 
 No fish left (2026-12-15: "there are still fish references in the app, and on
 the pocket-cage web site"): cage.c's PHRASES say the sea of a cage before the
@@ -263,10 +267,31 @@ no longer opens the tank's placement page. The web page (installer/) is
 Pocket Cage's, its board installer hidden until the boards run the cage, and
 the README is the cage's.
 
+A square cage (2026-12-20: "change from a rounded top cage to a square cage
+that fills the entirety of the screen"): no dome; the corner posts stand on
+the screen's sides and the top bar runs along its top edge, so the bars reach
+every edge at every height. The rail stays where the dome's foot was (the
+perches, the mirror and the bell hang from it); the swing, two millet sprays
+and the rolled cover hang from the top bar. Birds on the side bars cling to the
+first bar in, not the corner post (a bird there would be half off the screen),
+and the hand perch stands inside, in the corner by the floor.
+
+The icons (2026-12-18: "the icon for pocket-tank still seems to be a fish"):
+the legacy Android app (apktank/legacy, Android 4.1 and up) still had the
+tank's fish launcher icon - it has the budgie now, and tools/make_cage_icon.sh
+writes both apps' and the Linux menu's (w3tank/pocket-cage.png, the menu
+entry's Icon=). The desktop sim's window carries the budgie too (taskbar, title
+bar). A sweep of every line the cage draws over the sim's 172 snapshot pages,
+and every sea word in the code run through the cage's words, found the rest:
+the tank's background names (said as the walls, should one show), the bath's
+looks (REEF, LAGOON: SUNSET, LAVENDER) and the tank's web site in the link and
+update notes. Left as they are, because the cage never shows them: the
+critters it doesn't sell (the crab, the shrimp, the urchin, the octopus), the
+jelly tank, the tank's own pieces' words.
+
 Not yet: "fruit" isn't in the
 shop (no tank item maps to it); the wings page's drag still stretches "wings"
-(the fins' length) while its choices are the kind; the legacy Android app is
-still the tank.
+(the fins' length) while its choices are the kind.
 
 ### Phase 3: the ESP32 boards and the neighbours
 

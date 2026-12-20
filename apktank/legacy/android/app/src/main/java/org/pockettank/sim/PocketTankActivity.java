@@ -19,7 +19,8 @@ import android.widget.TextView;
 import org.libsdl.app.SDLActivity;
 
 /* apktank/legacy: the pocket-tank simulator (sim/) in SDL2 2.26's activity, for Android 4.1+:
- * libSDL2.so, then libmain.so (apktank/platform/android_main.c + the sim, through
+ * libSDL2.so, then libmain_<h>.so (the cage's height: pickMain) or the tank's libmain.so
+ * (apktank/platform/android_main.c + the sim, through
  * legacy/compat's SDL3-on-SDL2 header). apktank/android's activity, less what API 16 lacks
  * (the display cutout, the insets controller: SDL2 hides the bars itself).
  *
@@ -31,9 +32,32 @@ import org.libsdl.app.SDLActivity;
  * keeps it and SDL runs as before; touches go to the game. With Back and Home under it, the
  * sim's menu has Quit (PT_MENU_QUIT, CMakeLists.txt). */
 public class PocketTankActivity extends SDLActivity {
+    /* pocket-cage: one library a screen shape (libmain_<height>.so, the cage 410 wide): the one whose
+     * cage covers the most of the whole panel, stood up (the game covers the system bar, so the bar's
+     * strip counts): 800 x 1280 656, 600 x 1024 700, 16:9 720. The tank's build has the one libmain.so. */
+    private static String sMain;
+
+    private String pickMain() {
+        String hs = BuildConfig.CAGE_HEIGHTS;
+        if (hs == null || hs.isEmpty()) return "main";
+        int[] screen = rawScreenSize();
+        float sw = Math.min(screen[0], screen[1]), sh = Math.max(screen[0], screen[1]);
+        String best = null; float bestCover = -1;
+        for (String h : hs.split(",")) {
+            float cw = 410f, ch = Float.parseFloat(h.trim());
+            float sc = Math.min(sw / cw, sh / ch);                  /* fit inside, as the sim's scaler */
+            float cover = (cw * sc * ch * sc) / (sw * sh);
+            if (cover > bestCover + 1e-4f) { bestCover = cover; best = h.trim(); }
+        }
+        android.util.Log.i("pocket-cage", "screen " + (int) sw + "x" + (int) sh + ": the cage 410x" + best
+                           + " (covers " + Math.round(bestCover * 100) + "%)");
+        return "main_" + best;
+    }
+
     @Override
     protected String[] getLibraries() {
-        return new String[] { "SDL2", "main" };
+        if (sMain == null) sMain = pickMain();
+        return new String[] { "SDL2", sMain };
     }
 
     @Override

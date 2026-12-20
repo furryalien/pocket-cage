@@ -26895,6 +26895,20 @@ int main(int argc, char **argv) {
           printf("SDL video failed: %s\n", SDL_GetError());
           return 1;
       } }
+#if defined(PT_CAGE) && !defined(__ANDROID__) && SDL_MAJOR_VERSION >= 3
+    {   /* the window's icon (the desktop's taskbar, its title bar): the launcher icon's budgie on its perch before the gold bars
+           (tools/make_cage_icon.sh draws the same), not the desktop's blank */
+        static uint16_t ic[64 * 64];
+        for (int i = 0; i < 64 * 64; i++) ic[i] = 0xeed7;
+        for (int y = 0; y < 64; y++) for (int x = 6; x < 64; x += 9) ic[y * 64 + x] = 0xbc89;
+        fish_t g; memset(&g, 0, sizeof g);
+        g.shape = 1; g.fins = 0; g.stage = STAGE_ADULT; g.size = g.base_size = 1; g.pattern = 1;
+        g.color = 0x5ab84a; g.accent = 0xf0e050; g.fin = 0x2a5a1e;
+        cage_draw_still(ic, 64, 0, 0, 64, 64, 37.0f, 20.0f, 1.33f, &g, 0, 0);
+        SDL_Surface *sf = SDL_CreateSurfaceFrom(64, 64, SDL_PIXELFORMAT_RGB565, ic, 64 * 2);
+        if (sf) { SDL_SetWindowIcon(s_win, sf); SDL_DestroySurface(sf); }
+    }
+#endif
 #ifdef PT_TOUCH_UI
     SDL_SetTextureScaleMode(s_tex, SDL_SCALEMODE_PIXELART);  /* (apktank) crisp at a scale that is not whole */
 #else

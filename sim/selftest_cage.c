@@ -255,6 +255,7 @@ int selftest_cage(void) {
             { "BEHIND THE REEF CLUSTER", "BEHIND THE BIRD BATH" }, { "HIDING IN THE CASTLE", "HIDING BY THE LADDER" },
             { "THE TANKS DRIFTED", "THE CAGES MOVED APART" }, { "Sand dollars", "Feathers" }, { "sand dollars", "feathers" }, { "SANDY", "SANDY" },
             { "THE SCHOOL IS FULL", "THE CAGE IS FULL" }, { "SOMETHING NEW: GILL PLUMES", "SOMETHING NEW: CHEEK PLUMES" },
+            { "KELP FOREST", "SKY" }, { "LAGOON", "LAVENDER" }, { "REEF", "SUNSET" }, { "POCKETANK.COM/HELP", "POCKET-CAGE'S GITHUB" },
         };
         for (unsigned k = 0; k < sizeof PH / sizeof *PH; k++)
             CCHECK(strcmp(cage_words(PH[k][0]), PH[k][1]) == 0, "\"%s\" said \"%s\", not \"%s\"", PH[k][0], cage_words(PH[k][0]), PH[k][1]);

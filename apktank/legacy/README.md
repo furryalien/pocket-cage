@@ -34,7 +34,16 @@ here: add it to `compat/SDL3/SDL.h`.
 `compat/posix_memalign16.c`: API 16's libc has no `posix_memalign` (API 17);
 `memalign` stands in.
 
-## The tank's size
+## The cage's size
+
+The cage is 410 wide, held upright, over the whole panel (the game covers the
+system bar). The APK builds it at three heights, a library each
+(`libmain_656.so`, `700`, `720`), and the activity loads the one that covers
+most of the screen: 656 for 800 x 1280, 700 for 600 x 1024 (the Sero 7 LT, edge
+to edge), 720 for 16:9 (logcat says which). `-PptCageH=700` (or a comma list)
+builds only those.
+
+## The tank's size (`-PptTank=1`)
 
 The world is the Tab5's 720-tall home tank, as wide as the screen's shape.
 Android 4.x tablets keep a system bar along the bottom that an app cannot
